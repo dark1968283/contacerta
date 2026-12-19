@@ -78,7 +78,7 @@ function statusStyle(status: string) {
   if (status === "pending") {
     return "border-warning/20 bg-warning/10 text-warning";
   }
-  if (status === "past_due" || status === "rejected") {
+  if (status === "past_due" || status === "rejected" || status === "expired") {
     return "border-danger/20 bg-danger/10 text-danger";
   }
   return "border-white/10 bg-white/[0.04] text-dark-muted";
@@ -123,6 +123,9 @@ export default async function MeuPlano() {
     : 0;
   const isActive = sub?.status === "active" && periodEnd > Date.now();
   const trialExpired = isTrial && sub?.status === "active" && !isActive;
+  // "active" na base de dados com o período já terminado = expirado.
+  const paidExpired = !isTrial && sub?.status === "active" && !isActive;
+  const displayStatus = sub?.status === "active" && !isActive ? "expired" : sub?.status;
   const features = plan?.features ?? [];
   // "Armazenamento" não é um limite real na app (não há ficheiros a guardar),
   // por isso não o mostramos ao cliente.
@@ -251,15 +254,17 @@ export default async function MeuPlano() {
                       ? "Assinatura em processamento"
                       : trialExpired
                         ? "O período experimental terminou"
-                        : sub
-                          ? "A sua assinatura não está activa"
-                          : "Escolha o plano ideal para o seu negócio"}
+                        : paidExpired
+                          ? `O plano ${plan?.name ?? ""} expirou`.replace("  ", " ")
+                          : sub
+                            ? "A sua assinatura não está activa"
+                            : "Escolha o plano ideal para o seu negócio"}
                   </h2>
-                  {sub?.status && (
+                  {displayStatus && (
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${statusStyle(sub.status)}`}
+                      className={`rounded-full border px-2.5 py-1 text-xs font-medium ${statusStyle(displayStatus)}`}
                     >
-                      {labels[sub.status] ?? sub.status}
+                      {labels[displayStatus] ?? displayStatus}
                     </span>
                   )}
                 </div>
@@ -269,7 +274,9 @@ export default async function MeuPlano() {
                     ? "A assinatura ainda não está activa. Consulte os seus pagamentos para verificar o estado do pedido."
                     : trialExpired
                       ? "Os 18 dias de teste gratuito terminaram. Escolha um plano pago para solicitar a activação e voltar a registar operações."
-                      : "Escolha um plano para consultar as opções disponíveis e solicitar a activação da sua assinatura."}
+                      : paidExpired
+                        ? `Terminou a ${formatDate(sub?.current_period_end ?? null)}. Sem renovar, não pode registar vendas, produtos nem clientes. Os seus dados continuam guardados e pode receber pagamentos de dívidas.`
+                        : "Escolha um plano para consultar as opções disponíveis e solicitar a activação da sua assinatura."}
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-3">
@@ -286,7 +293,7 @@ export default async function MeuPlano() {
                     href="/dashboard/planos"
                     className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-medium transition hover:border-brandGlow/30 hover:bg-brandGlow/10"
                   >
-                    Ver planos disponíveis
+                    {trialExpired || paidExpired ? "Renovar plano" : "Ver planos disponíveis"}
                     <ArrowRight size={16} />
                   </Link>
                 </div>
