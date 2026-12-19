@@ -4,6 +4,7 @@ import { signOut } from "../(auth)/actions";
 import { getBusinessContext } from "@/lib/supabase/business";
 import { createClient } from "@/lib/supabase/server";
 import { loadNotices } from "@/lib/notifications";
+import { computeSubscriptionState } from "@/lib/subscription-state";
 
 export default async function DashboardLayout({
   children,
@@ -23,11 +24,11 @@ export default async function DashboardLayout({
     supabase.auth.getUser(),
     supabase
       .from("subscriptions")
-      .select("plans(name)")
+      .select("current_period_end, plans(name)")
       .eq("business_id", businessId)
       .eq("status", "active")
       .order("created_at", { ascending: false })
-      .limit(1),
+      .limit(5),
     loadNotices(),
   ]);
 
@@ -48,15 +49,11 @@ export default async function DashboardLayout({
       ? user.user_metadata.avatar_url
       : "";
 
-  const planRelation = activeSubscriptions?.[0]?.plans as unknown as
-    | { name: string }
-    | { name: string }[]
-    | null
-    | undefined;
-
-  const planName = (
-    Array.isArray(planRelation) ? planRelation[0]?.name : planRelation?.name
-  )?.trim() || "Free";
+  // "active" na base de dados não chega: o período também tem de estar dentro do prazo.
+  const subscription = computeSubscriptionState(
+    activeSubscriptions as unknown as Parameters<typeof computeSubscriptionState>[0],
+  );
+  const planName = subscription.planName || "Free";
 
   return (
     <AppShell
@@ -64,6 +61,7 @@ export default async function DashboardLayout({
       isPlatformAdmin={!!isPlatformAdmin}
       userLabel={userLabel}
       planName={planName}
+      subscription={subscription}
       avatarUrl={avatarUrl}
       noticeIds={noticeIds}
       businessId={businessId}

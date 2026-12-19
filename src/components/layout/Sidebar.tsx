@@ -46,6 +46,8 @@ type SidebarProps = {
   userLabel: string;
   businessName: string;
   planName: string;
+  subscriptionKind?: "active" | "expiring" | "expired" | "none";
+  subscriptionDaysLeft?: number | null;
   avatarUrl?: string;
   accountActions?: ReactNode;
 };
@@ -55,6 +57,8 @@ export function Sidebar({
   userLabel,
   businessName,
   planName,
+  subscriptionKind = "active",
+  subscriptionDaysLeft = null,
   avatarUrl,
   accountActions,
 }: SidebarProps) {
@@ -64,6 +68,19 @@ export function Sidebar({
   const safeBusinessName = typeof businessName === "string" ? businessName : "ContaCerta";
   const safePlanName = typeof planName === "string" && planName.trim() ? planName.trim() : "Free";
   const initial = safeUserLabel.charAt(0).toUpperCase() || "U";
+
+  // O canto inferior nunca pode dizer "Plano X" se o plano já terminou.
+  const planExpired = subscriptionKind === "expired" || subscriptionKind === "none";
+  const planExpiring = subscriptionKind === "expiring";
+  const planLabel =
+    subscriptionKind === "none"
+      ? "Sem plano activo"
+      : planExpired
+        ? `Plano ${safePlanName} expirado`
+        : planExpiring
+          ? `Plano ${safePlanName} · ${subscriptionDaysLeft === 1 ? "termina amanhã" : `termina em ${subscriptionDaysLeft} dias`}`
+          : `Plano ${safePlanName}`;
+  const planTone = planExpired ? "danger" : planExpiring ? "warning" : "brand";
 
   return (
     <LightGlass material="regular" refraction={26} dispersion={0.3}>
@@ -118,10 +135,26 @@ export function Sidebar({
               <p className="mt-1 truncate text-xs text-dark-muted">
                 {safeBusinessName}
               </p>
-              <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border border-brandGlow/15 bg-brandGlow/[0.08] px-2 py-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-brandGlow" />
-                <span className="truncate text-xs font-medium text-brandGlow">
-                  Plano {safePlanName}
+              <div
+                className={`mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 ${
+                  planTone === "danger"
+                    ? "border-danger/25 bg-danger/10"
+                    : planTone === "warning"
+                      ? "border-warning/25 bg-warning/10"
+                      : "border-brandGlow/15 bg-brandGlow/[0.08]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    planTone === "danger" ? "bg-danger" : planTone === "warning" ? "bg-warning" : "bg-brandGlow"
+                  }`}
+                />
+                <span
+                  className={`truncate text-xs font-medium ${
+                    planTone === "danger" ? "text-danger" : planTone === "warning" ? "text-warning" : "text-brandGlow"
+                  }`}
+                >
+                  {planLabel}
                 </span>
               </div>
             </div>
@@ -179,7 +212,13 @@ export function Sidebar({
               {safeUserLabel || "Utilizador"}
             </span>
             <span className="mt-0.5 flex items-center gap-1.5 text-xs text-dark-muted">
-              <span className="truncate">Plano {safePlanName}</span>
+              <span
+                className={`truncate ${
+                  planTone === "danger" ? "font-semibold text-danger" : planTone === "warning" ? "font-medium text-warning" : ""
+                }`}
+              >
+                {planLabel}
+              </span>
             </span>
           </span>
 

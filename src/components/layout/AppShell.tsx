@@ -4,12 +4,16 @@ import { TopBar } from "./TopBar";
 import { MobileNav } from "./MobileNav";
 import { OfflineSalesSync } from "./OfflineSalesSync";
 import { RoutePrefetcher } from "./RoutePrefetcher";
+import { SubscriptionBanner } from "./SubscriptionBanner";
+import type { SubscriptionState } from "@/lib/subscription-state";
 
 type AppShellProps = {
   businessName: string;
   isPlatformAdmin: boolean;
   userLabel: string;
   planName: string;
+  /** Estado real da subscrição (activa, a terminar, expirada, sem plano). */
+  subscription: SubscriptionState;
   avatarUrl?: string;
   /** Negócio actual (para a fila de vendas sem internet). */
   businessId: string;
@@ -31,6 +35,7 @@ export function AppShell({
   isPlatformAdmin,
   userLabel,
   planName,
+  subscription,
   avatarUrl,
   noticeIds,
   businessId,
@@ -45,6 +50,8 @@ export function AppShell({
         userLabel={userLabel}
         businessName={businessName}
         planName={planName}
+        subscriptionKind={subscription.kind}
+        subscriptionDaysLeft={subscription.daysLeft}
         avatarUrl={avatarUrl}
         accountActions={sidebarActions}
       />
@@ -52,6 +59,7 @@ export function AppShell({
       <div className="md:pl-60">
         <div className="mx-auto min-h-dvh max-w-app pb-28 md:max-w-2xl md:pb-10 lg:max-w-5xl">
           <TopBar businessName={businessName} noticeIds={noticeIds}>{actions}</TopBar>
+          <SubscriptionBanner state={subscription} />
           <OfflineSalesSync businessId={businessId} />
           <RoutePrefetcher />
           <main className="px-4 pb-6 pt-5 sm:px-6">{children}</main>
