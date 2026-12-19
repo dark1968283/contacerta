@@ -258,6 +258,9 @@ export async function quickCreateCustomer(
     .select("id, name, phone")
     .single();
 
+  if (error?.code === "42501") {
+    return { error: "A subscrição deste negócio não está activa. Renove o plano para adicionar clientes." };
+  }
   if (error || !data) {
     return { error: "Não foi possível criar o cliente. Tente novamente." };
   }
