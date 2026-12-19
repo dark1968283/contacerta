@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getBusinessContext } from "@/lib/supabase/business";
 import { formatMT } from "@/lib/format";
 import { whatsappLink } from "@/lib/receipt";
+import { buildDebtReminderMessage } from "@/lib/debt-messages";
 import type { NoticeItem } from "@/app/(dashboard)/dashboard/notificacoes/NotificationCenter";
 
 
@@ -22,7 +23,7 @@ function formatDate(value: string | null) {
  * Envolvido em cache() para correr uma só vez por pedido.
  */
 export const loadNotices = cache(async () => {
-  const { businessId } = await getBusinessContext();
+  const { businessId, businessName } = await getBusinessContext();
   const supabase = createClient();
   const now = new Date();
   const soon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -95,7 +96,7 @@ export const loadNotices = cache(async () => {
     const days = Math.floor((now.getTime() - new Date(debt.created_at).getTime()) / DAY);
     const overdue = debt.status === "vencida";
     if (!overdue && days < 7) continue;
-    const message = `Olá ${name} 👋\n\nEste é um lembrete sobre o valor de ${formatMT(remaining)} que está pendente.\n\nQuando puder, por favor passe para regularizar.\n\nObrigado!`;
+    const message = buildDebtReminderMessage({ customerName: name, businessName, remaining });
     debts.push({
       id: `debt:${debt.id}:${overdue ? "overdue" : "old"}`,
       kind: "debt",

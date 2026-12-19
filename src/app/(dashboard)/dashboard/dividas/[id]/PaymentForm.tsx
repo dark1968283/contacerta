@@ -1,15 +1,19 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useFormState } from "react-dom";
 import {
   Banknote,
   Check,
   CircleHelp,
   Landmark,
+  MessageCircle,
   Smartphone,
   WalletCards,
 } from "lucide-react";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { buildDebtPaymentReceiptText } from "@/lib/debt-messages";
+import { whatsappLink } from "@/lib/receipt";
 import {
   registerDebtPayment,
   type DebtPaymentActionState,
@@ -66,17 +70,73 @@ const methods = [
 export function PaymentForm({
   debtId,
   remaining,
+  customerName,
+  phone,
+  businessName,
 }: {
   debtId: string;
   remaining: number;
+  customerName: string;
+  phone: string | null;
+  businessName: string;
 }) {
   const action = registerDebtPayment.bind(null, debtId);
   const [state, formAction] = useFormState(action, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  if (remaining <= 0) return null;
+  // Depois de registar, limpa o formulário: evita reenviar o mesmo valor sem querer.
+  useEffect(() => {
+    if (state.success) formRef.current?.reset();
+  }, [state]);
+
+  const receiptHref = state.receipt
+    ? whatsappLink(
+        buildDebtPaymentReceiptText({
+          businessName,
+          customerName,
+          receipt: state.receipt,
+        }),
+        phone,
+      )
+    : null;
+
+  const successNotice = state.success && (
+    <div
+      role="status"
+      className="space-y-3 rounded-xl border border-brandGlow/20 bg-brandGlow/10 p-3 text-sm text-brandGlow"
+    >
+      <p>
+        {state.receipt && state.receipt.remaining <= 0
+          ? "Pagamento registado. A dívida ficou liquidada."
+          : "Pagamento registado com sucesso."}
+      </p>
+      {receiptHref && (
+        <a
+          href={receiptHref}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-onbrand shadow-lg shadow-brand/20 transition-colors hover:bg-brand/90"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden />
+          Enviar comprovativo por WhatsApp
+        </a>
+      )}
+    </div>
+  );
+
+  // Dívida já paga: só mostra o aviso e o comprovativo do pagamento acabado de registar.
+  if (remaining <= 0) {
+    if (!state.receipt) return null;
+    return (
+      <section className="rounded-2xl border border-dark-border bg-dark-surface p-4 shadow-xl shadow-black/10 sm:p-5">
+        {successNotice}
+      </section>
+    );
+  }
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       className="space-y-5 rounded-2xl border border-dark-border bg-dark-surface p-4 shadow-xl shadow-black/10 sm:p-5"
     >
@@ -188,14 +248,7 @@ export function PaymentForm({
         </p>
       )}
 
-      {state.success && (
-        <p
-          role="status"
-          className="rounded-xl border border-brandGlow/20 bg-brandGlow/10 p-3 text-sm text-brandGlow"
-        >
-          Pagamento registado com sucesso.
-        </p>
-      )}
+      {successNotice}
 
       <SubmitButton>Registar pagamento</SubmitButton>
     </form>

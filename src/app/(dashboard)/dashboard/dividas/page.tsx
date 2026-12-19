@@ -11,6 +11,9 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { formatMT } from "@/lib/format";
 import { Panel } from "@/components/dashboard/Panel";
+import { getBusinessContext } from "@/lib/supabase/business";
+import { buildDebtReminderMessage } from "@/lib/debt-messages";
+import { whatsappNumber } from "@/lib/receipt";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -23,19 +26,12 @@ function ageLabel(createdAt: string, now: number) {
   return months === 1 ? "Há 1 mês" : `Há ${months} meses`;
 }
 
-function whatsappNumber(phone: string | null | undefined) {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("258")) return digits;
-  if (digits.length === 9) return `258${digits}`;
-  return null;
-}
-
 export default async function DividasPage({
   searchParams,
 }: {
   searchParams: { customer?: string };
 }) {
+  const { businessName } = await getBusinessContext();
   const supabase = createClient();
 
   let debtsQuery = supabase
@@ -136,11 +132,13 @@ export default async function DividasPage({
               {open.map((debt) => {
                 const customer = customerById.get(debt.customer_id);
                 const name = customer?.name ?? "Cliente";
-                const phone = whatsappNumber(customer?.phone);
+                const phone = whatsappNumber(customer?.phone) || null;
                 const overdue = debt.status === "vencida";
-                const message = `Olá ${name} 👋\n\nEste é um lembrete sobre o valor de ${formatMT(
-                  debt.remaining,
-                )} que está pendente.\n\nQuando puder, por favor passe para regularizar.\n\nObrigado!`;
+                const message = buildDebtReminderMessage({
+                  customerName: name,
+                  businessName,
+                  remaining: debt.remaining,
+                });
 
                 return (
                   <li key={debt.id} className="min-w-0">

@@ -2,10 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { DebtPaymentReceipt } from "@/lib/debt-messages";
 
 export type DebtPaymentActionState = {
   error: string | null;
   success: boolean;
+  /** Dados do pagamento acabado de registar (para o comprovativo). */
+  receipt?: DebtPaymentReceipt;
 };
 
 export async function registerDebtPayment(
@@ -40,7 +43,7 @@ export async function registerDebtPayment(
 
   const supabase = createClient();
 
-  const { error } = await supabase.rpc("register_debt_payment", {
+  const { data: updatedDebt, error } = await supabase.rpc("register_debt_payment", {
     p_debt_id: debtId,
     p_amount: amount,
     p_payment_method: paymentMethod as
@@ -116,5 +119,22 @@ export async function registerDebtPayment(
   revalidatePath(`/dashboard/dividas/${debtId}`);
   revalidatePath("/dashboard/clientes");
 
-  return { error: null, success: true };
+  // Sem a dívida actualizada não sabemos o saldo: não oferecemos comprovativo.
+  if (!updatedDebt) return { error: null, success: true };
+
+  const remaining = Math.max(
+    0,
+    Math.round((Number(updatedDebt.total_amount) - Number(updatedDebt.amount_paid)) * 100) / 100,
+  );
+
+  return {
+    error: null,
+    success: true,
+    receipt: {
+      amount,
+      method: paymentMethod,
+      remaining,
+      paidAt: new Date().toISOString(),
+    },
+  };
 }

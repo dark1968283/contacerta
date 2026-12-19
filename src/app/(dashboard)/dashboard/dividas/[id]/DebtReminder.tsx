@@ -3,29 +3,26 @@
 import { useState } from "react";
 import Link from "next/link";
 import { MessageCircle, Phone, Send, X } from "lucide-react";
-import { formatMT } from "@/lib/format";
-
-export function normalizeMozambiquePhone(phone: string) {
-  const digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("258")) return digits;
-  if (digits.length === 9) return `258${digits}`;
-  return null;
-}
+import { buildDebtReminderMessage } from "@/lib/debt-messages";
+import { whatsappNumber } from "@/lib/receipt";
 
 export function DebtReminder({
   customerId,
   customerName,
   phone,
   remaining,
+  businessName,
 }: {
   customerId: string;
   customerName: string;
   phone: string | null;
   remaining: number;
+  businessName: string;
 }) {
-  const normalizedPhone = phone ? normalizeMozambiquePhone(phone) : null;
+  // whatsappNumber devolve "" quando o número não é válido.
+  const normalizedPhone = whatsappNumber(phone) || null;
 
-  const initialMessage = `Olá ${customerName} 👋\n\nEste é um lembrete sobre o valor de ${formatMT(remaining)} que está pendente na sua conta.\n\nQuando puder, por favor entre em contacto connosco para regularizar o pagamento.\n\nObrigado!`;
+  const initialMessage = buildDebtReminderMessage({ customerName, businessName, remaining });
 
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(initialMessage);

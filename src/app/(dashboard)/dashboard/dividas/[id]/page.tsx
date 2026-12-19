@@ -43,7 +43,7 @@ export default async function DebtDetailPage({
 }: {
   params: { id: string };
 }) {
-  const { businessId } = await getBusinessContext();
+  const { businessId, businessName } = await getBusinessContext();
   const supabase = createClient();
 
   const { data: debt } = await supabase
@@ -179,11 +179,16 @@ export default async function DebtDetailPage({
           </Panel>
         </section>
 
-        {remaining > 0 && (
-          <div id="receber" className="scroll-mt-24">
-            <PaymentForm debtId={debt.id} remaining={remaining} />
-          </div>
-        )}
+        {/* Sempre montado: depois do último pagamento ainda mostra o comprovativo. */}
+        <div id="receber" className="scroll-mt-24 empty:hidden">
+          <PaymentForm
+            debtId={debt.id}
+            remaining={remaining}
+            customerName={customer?.name ?? "cliente"}
+            phone={customer?.phone ?? null}
+            businessName={businessName}
+          />
+        </div>
 
         {remaining > 0 && (
           <DebtReminder
@@ -191,6 +196,7 @@ export default async function DebtDetailPage({
             customerName={customer?.name ?? "cliente"}
             phone={customer?.phone ?? null}
             remaining={remaining}
+            businessName={businessName}
           />
         )}
 
