@@ -633,6 +633,15 @@ export type Database = {
           paid_at: string | null
           payment_method: string
           plan_id: string
+          provider: string | null
+          provider_checkout_url: string | null
+          provider_livemode: boolean | null
+          provider_paid_at: string | null
+          provider_payment_id: string | null
+          provider_status: string | null
+          reconciliation_flagged_at: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
           reference: string
           status: string
           subscription_id: string
@@ -652,6 +661,15 @@ export type Database = {
           paid_at?: string | null
           payment_method: string
           plan_id: string
+          provider?: string | null
+          provider_checkout_url?: string | null
+          provider_livemode?: boolean | null
+          provider_paid_at?: string | null
+          provider_payment_id?: string | null
+          provider_status?: string | null
+          reconciliation_flagged_at?: string | null
+          reconciliation_reason?: string | null
+          reconciliation_required?: boolean
           reference: string
           status?: string
           subscription_id: string
@@ -671,6 +689,15 @@ export type Database = {
           paid_at?: string | null
           payment_method?: string
           plan_id?: string
+          provider?: string | null
+          provider_checkout_url?: string | null
+          provider_livemode?: boolean | null
+          provider_paid_at?: string | null
+          provider_payment_id?: string | null
+          provider_status?: string | null
+          reconciliation_flagged_at?: string | null
+          reconciliation_reason?: string | null
+          reconciliation_required?: boolean
           reference?: string
           status?: string
           subscription_id?: string
@@ -872,6 +899,15 @@ export type Database = {
           paid_at: string | null
           payment_method: string
           plan_id: string
+          provider: string | null
+          provider_checkout_url: string | null
+          provider_livemode: boolean | null
+          provider_paid_at: string | null
+          provider_payment_id: string | null
+          provider_status: string | null
+          reconciliation_flagged_at: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
           reference: string
           status: string
           subscription_id: string
@@ -981,6 +1017,90 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_manual_subscription_payment: {
+        Args: {
+          p_billing_cycle: string
+          p_business_id: string
+          p_notes?: string
+          p_payment_method: string
+          p_plan_id: string
+          p_transaction_id?: string
+        }
+        Returns: {
+          amount: number
+          billing_cycle: string
+          business_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          currency: string
+          id: string
+          notes: string | null
+          paid_at: string | null
+          payment_method: string
+          plan_id: string
+          provider: string | null
+          provider_checkout_url: string | null
+          provider_livemode: boolean | null
+          provider_paid_at: string | null
+          provider_payment_id: string | null
+          provider_status: string | null
+          reconciliation_flagged_at: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          reference: string
+          status: string
+          subscription_id: string
+          transaction_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscription_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_epay_subscription_payment: {
+        Args: {
+          p_billing_cycle: string
+          p_plan_id: string
+        }
+        Returns: {
+          amount: number
+          billing_cycle: string
+          business_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          currency: string
+          id: string
+          notes: string | null
+          paid_at: string | null
+          payment_method: string
+          plan_id: string
+          provider: string | null
+          provider_checkout_url: string | null
+          provider_livemode: boolean | null
+          provider_paid_at: string | null
+          provider_payment_id: string | null
+          provider_status: string | null
+          reconciliation_flagged_at: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          reference: string
+          status: string
+          subscription_id: string
+          transaction_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscription_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_subscription_payment: {
         Args: {
           p_billing_cycle: string
@@ -1002,6 +1122,15 @@ export type Database = {
           paid_at: string | null
           payment_method: string
           plan_id: string
+          provider: string | null
+          provider_checkout_url: string | null
+          provider_livemode: boolean | null
+          provider_paid_at: string | null
+          provider_payment_id: string | null
+          provider_status: string | null
+          reconciliation_flagged_at: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
           reference: string
           status: string
           subscription_id: string

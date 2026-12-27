@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
@@ -9,6 +8,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { SubmitButton } from "@/components/ui/SubmitButton";
+import { startEpayPayment } from "./epay-actions";
 
 type Plan = {
   id: string;
@@ -27,10 +28,8 @@ type Cycle = "monthly" | "yearly";
 function formatPrice(amount: number, currency: string) {
   if (amount === 0) return "Grátis";
 
-  return `${Math.round(amount).toLocaleString("pt-MZ")} ${currency === "MZN" ? "MT" : currency}`;
+  return `${amount.toLocaleString("pt-MZ", { maximumFractionDigits: 2 })} ${currency === "MZN" ? "MT" : currency}`;
 }
-
-
 
 /** Limites mostrados em cada plano (os mesmos que a app aplica). */
 const LIMIT_ROWS: { key: string; label: string }[] = [
@@ -51,13 +50,13 @@ function limitText(key: string, raw: unknown) {
 export function PlanPicker({
   plans,
   error,
+  checkoutAvailable,
 }: {
   plans: Plan[];
   error?: string;
+  checkoutAvailable: boolean;
 }) {
-  const router = useRouter();
   const [cycle, setCycle] = useState<Cycle>("monthly");
-  const [selected, setSelected] = useState<string | null>(null);
 
   return (
     <div className="space-y-7">
@@ -85,7 +84,10 @@ export function PlanPicker({
 
         <div className="relative mt-5 flex items-center gap-2 text-xs text-dark-muted">
           <ShieldCheck size={16} className="shrink-0 text-brandGlow" />
-          <span>Preços em meticais. A activação depende da confirmação do pagamento.</span>
+          <span>
+            Preços em meticais. O pagamento é feito com segurança na ePay
+            (M-Pesa, e-Mola ou IZI) e a activação é automática após confirmação.
+          </span>
         </div>
       </section>
 
@@ -134,43 +136,45 @@ export function PlanPicker({
         </div>
       )}
 
+      {!checkoutAvailable && (
+        <div
+          role="status"
+          className="rounded-xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning"
+        >
+          O pagamento automático online não está disponível neste momento.
+          Contacte o suporte para concluir a subscrição.
+        </div>
+      )}
+
       {plans.length > 0 ? (
-        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((plan) => {
-            const isSelected = selected === plan.id;
-            const isRecommended = /profissional|professional/i.test(plan.name);
+            const isRecommended = plan.slug === "profissional";
             const price =
               cycle === "monthly" ? plan.monthly_price : plan.yearly_price;
             const monthlyEquivalent =
               cycle === "yearly" && plan.yearly_price > 0
                 ? plan.yearly_price / 12
                 : null;
-            const savings =
+            const freeMonths =
               plan.monthly_price > 0 &&
               plan.yearly_price > 0 &&
               plan.yearly_price < plan.monthly_price * 12
-                ? Math.round(
-                    ((plan.monthly_price * 12 - plan.yearly_price) /
-                      (plan.monthly_price * 12)) *
-                      100,
-                  )
+                ? (plan.monthly_price * 12 - plan.yearly_price) / plan.monthly_price
                 : 0;
-
             return (
               <article
                 key={plan.id}
-                className={`relative flex flex-col overflow-hidden rounded-2xl border border-dark-border bg-dark-surface p-5 transition-colors duration-200 hover:border-dark-muted/40 sm:p-6 ${
-                  isSelected
-                    ? "border-brandGlow ring-1 ring-brandGlow/20 shadow-none"
-                    : isRecommended
-                      ? "border-brandGlow/60 bg-dark-elevated shadow-none hover:border-brandGlow"
-                      : "border-dark-border shadow-sm hover:border-brandGlow/40 hover:shadow-card"
+                className={`relative flex flex-col overflow-hidden rounded-2xl border bg-dark-surface p-5 transition-colors duration-200 sm:p-6 ${
+                  isRecommended
+                    ? "border-brandGlow/60 bg-dark-elevated shadow-none hover:border-brandGlow"
+                    : "border-dark-border shadow-sm hover:border-brandGlow/40"
                 }`}
               >
                 {isRecommended && (
                   <div className="mb-5 inline-flex w-fit items-center gap-1.5 rounded-full border border-brandGlow/15 bg-brandGlow/10 px-3.5 py-2 text-xs font-semibold text-brandGlow">
                     <Sparkles size={13} />
-                    Mais completo
+                    Recomendado
                   </div>
                 )}
 
@@ -183,17 +187,11 @@ export function PlanPicker({
                       </p>
                     )}
                   </div>
-
-                  {isSelected && (
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brandGlow text-dark-bg">
-                      <Check size={15} strokeWidth={2.5} />
-                    </span>
-                  )}
                 </div>
 
                 <div className="mt-7 border-b border-dark-border/80 pb-6">
                   <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-bold tracking-tight text-dark-text sm:text-[2.65rem]">
+                    <span className="text-4xl font-bold tracking-tight text-dark-text sm:text-[2.35rem]">
                       {formatPrice(price, plan.currency)}
                     </span>
                     {price > 0 && (
@@ -209,9 +207,11 @@ export function PlanPicker({
                     </p>
                   )}
 
-                  {cycle === "yearly" && savings > 0 && (
+                  {cycle === "yearly" && freeMonths > 0 && (
                     <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                      Poupe {savings}% por ano
+                      {freeMonths === 2
+                        ? "2 meses grátis"
+                        : `Poupe ${Math.round(freeMonths * 30)}% por ano`}
                     </span>
                   )}
                 </div>
@@ -257,25 +257,27 @@ export function PlanPicker({
 
                 {plan.slug === "gratis" ? (
                   <div className="w-full rounded-2xl border border-dark-border bg-dark-elevated px-4 py-3.5 text-center text-sm font-medium text-dark-muted">
-                    Plano gratuito após o teste
+                    Plano gratuito — sem pagamento
+                  </div>
+                ) : !checkoutAvailable ? (
+                  <div className="w-full rounded-2xl border border-dark-border bg-dark-elevated px-4 py-3.5 text-center text-sm font-medium text-dark-muted">
+                    Pagamento online indisponível
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelected(plan.id);
-                      router.push(`/dashboard/efectuar-pagamento?plan=${encodeURIComponent(plan.id)}&ciclo=${cycle}`);
-                    }}
-                    aria-pressed={isSelected}
-                    className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-semibold transition-all duration-200 ${
-                      isSelected
-                        ? "bg-brandGlow text-dark-bg"
-                        : "border border-dark-border bg-dark-surface text-dark-text hover:border-brandGlow hover:text-brandGlow"
-                    }`}
-                  >
-                    {isSelected ? "Plano seleccionado" : "Escolher este plano"}
-                    {isSelected ? <Check size={16} /> : <ArrowRight size={16} />}
-                  </button>
+                  <form action={startEpayPayment}>
+                    <input type="hidden" name="plan_id" value={plan.id} />
+                    <input type="hidden" name="billing_cycle" value={cycle} />
+                    <SubmitButton
+                      className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-semibold transition-all duration-200 disabled:opacity-60 ${
+                        isRecommended
+                          ? "bg-brandGlow text-dark-bg hover:brightness-110"
+                          : "border border-dark-border bg-dark-surface text-dark-text hover:border-brandGlow hover:text-brandGlow"
+                      }`}
+                    >
+                      Pagar com ePay
+                      <ArrowRight size={16} />
+                    </SubmitButton>
+                  </form>
                 )}
               </article>
             );
@@ -290,7 +292,6 @@ export function PlanPicker({
           </p>
         </div>
       )}
-
     </div>
   );
 }

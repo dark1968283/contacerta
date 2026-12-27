@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { checkPaysuiteReturn } from "../planos/paysuite-actions";
+import { checkEpayReturn, resumeEpayPayment } from "../planos/epay-actions";
 import {
   ArrowRight,
   CheckCircle2,
@@ -29,8 +30,17 @@ function methodLabel(method: string) {
     emola: "e-Mola",
     mkesh: "mKesh",
     bank_transfer: "Transferência bancária",
+    cash: "Dinheiro",
+    other: "Outro",
   };
   return methods[method.toLowerCase()] ?? method;
+}
+
+function providerLabel(payment: { provider: string | null; payment_method: string }) {
+  if (payment.provider === "epay") return "EPay";
+  if (payment.provider === "paysuite") return "PaySuite";
+  if (payment.provider === "manual") return "Pagamento manual";
+  return methodLabel(payment.payment_method);
 }
 
 type Payment = {
@@ -38,9 +48,12 @@ type Payment = {
   amount: number;
   billing_cycle: string;
   payment_method: string;
+  provider: string | null;
   status: string;
   reference: string;
   notes: string | null;
+  reconciliation_required: boolean;
+  provider_checkout_url: string | null;
   created_at: string;
   plans: unknown;
 };
@@ -60,17 +73,29 @@ function planName(p: Payment) {
 export default async function Pagamentos({
   searchParams,
 }: {
-  searchParams: { criado?: string; paysuite?: string; pago?: string };
+  searchParams: {
+    criado?: string;
+    paysuite?: string;
+    epay?: string;
+    pago?: string;
+    cancelado?: string;
+  };
 }) {
   const { businessId } = await getBusinessContext();
   const supabase = createClient();
-  // Ao voltar da PaySuite, confirma logo (sem esperar pelo webhook).
-  const paysuiteStatus = searchParams.paysuite ? await checkPaysuiteReturn(searchParams.paysuite) : null;
-  const justPaid = paysuiteStatus === "confirmed" || searchParams.pago === "1";
+
+  // Ao voltar do checkout, confirma o estado real no servidor do gateway
+  // (nunca confia apenas no redireccionamento do browser).
+  const [paysuiteStatus, epayStatus] = await Promise.all([
+    searchParams.paysuite ? checkPaysuiteReturn(searchParams.paysuite) : Promise.resolve(null),
+    searchParams.epay ? checkEpayReturn(searchParams.epay) : Promise.resolve(null),
+  ]);
 
   const { data } = await supabase
     .from("subscription_payments")
-    .select("id,amount,billing_cycle,payment_method,status,reference,notes,created_at,plans(name)")
+    .select(
+      "id,amount,billing_cycle,payment_method,provider,status,reference,notes,reconciliation_required,provider_checkout_url,created_at,plans(name)"
+    )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
     .limit(30);
@@ -79,13 +104,20 @@ export default async function Pagamentos({
   const pending = payments.filter((p) => p.status === "pending");
   const latest = payments[0];
   const latestIsRejected = latest?.status === "rejected";
+  const latestNeedsReview = Boolean(latestIsRejected && latest?.reconciliation_required);
+  const justPaid =
+    epayStatus === "confirmed" ||
+    paysuiteStatus === "confirmed" ||
+    (searchParams.pago === "1" && latest?.status === "confirmed");
   const history = payments.filter((p) => p.status !== "pending" && !(latestIsRejected && p.id === latest?.id));
 
   const state = pending.length
     ? { title: "A aguardar confirmação", text: "A assinatura é activada assim que o pagamento for confirmado.", tone: "amber" as const }
-    : latestIsRejected
-      ? { title: "O último pagamento foi rejeitado", text: "Veja o motivo abaixo e tente de novo.", tone: "danger" as const }
-      : { title: "Tudo em dia", text: "Não tem pagamentos por resolver.", tone: "green" as const };
+    : latestNeedsReview
+      ? { title: "Pagamento em verificação", text: "A equipa está a verificar o seu pagamento. Não efectue novo pagamento.", tone: "amber" as const }
+      : latestIsRejected
+        ? { title: "O último pagamento foi rejeitado", text: "Veja o motivo abaixo e tente de novo.", tone: "danger" as const }
+        : { title: "Tudo em dia", text: "Não tem pagamentos por resolver.", tone: "green" as const };
 
   return (
     <div className="-mx-4 -mt-5 -mb-6 min-h-[calc(100dvh-5rem)] bg-dark-bg px-4 pb-16 pt-6 text-dark-text shadow-[0_0_0_100vmax_theme(colors.dark.bg)] [clip-path:inset(-6rem_-100vmax_-100vmax_-100vmax)] sm:-mx-6 sm:px-6">
@@ -106,6 +138,27 @@ export default async function Pagamentos({
         {justPaid && (
           <p role="status" className="rounded-2xl border border-brandGlow/25 bg-brandGlow/[0.08] px-5 py-4 text-sm font-medium text-brandGlow">
             ✓ Pagamento recebido. O seu plano já está activo. Obrigado!
+          </p>
+        )}
+        {epayStatus === "pending" && (
+          <p role="status" className="rounded-2xl border border-warning/25 bg-warning/[0.08] px-5 py-4 text-sm font-medium text-dark-text">
+            {searchParams.cancelado === "1" ? "O pagamento não foi concluído no checkout da EPay. " : ""}
+            Ainda não recebemos a confirmação da EPay. Se já pagou, o plano activa-se sozinho em poucos minutos — não pague novamente.
+          </p>
+        )}
+        {epayStatus === "rejected" && (
+          <p role="status" className="rounded-2xl border border-danger/25 bg-danger/[0.08] px-5 py-4 text-sm font-medium text-dark-text">
+            O pagamento na EPay não foi concluído. Não foi activada nenhuma cobrança; pode tentar novamente quando quiser.
+          </p>
+        )}
+        {epayStatus === "reconciliation" && (
+          <p role="status" className="rounded-2xl border border-warning/25 bg-warning/[0.08] px-5 py-4 text-sm font-medium text-dark-text">
+            O seu pagamento precisa de verificação manual. Não efectue um novo pagamento; a equipa vai analisar e contactar.
+          </p>
+        )}
+        {searchParams.epay && epayStatus === null && (
+          <p role="status" className="rounded-2xl border border-dark-border bg-dark-surface px-5 py-4 text-sm text-dark-muted">
+            Não foi possível verificar agora o estado do pagamento na EPay. Actualize esta página dentro de momentos.
           </p>
         )}
         {paysuiteStatus === "pending" && (
@@ -147,56 +200,93 @@ export default async function Pagamentos({
           </div>
         </div>
 
-        {/* Último pagamento rejeitado: motivo + tentar de novo */}
+        {/* Último pagamento rejeitado (ou pago em verificação manual) */}
         {latestIsRejected && latest && !pending.length && (
-          <article className="overflow-hidden rounded-2xl border border-danger/25 bg-dark-surface">
+          <article
+            className={`overflow-hidden rounded-2xl border bg-dark-surface ${
+              latestNeedsReview ? "border-warning/25" : "border-danger/25"
+            }`}
+          >
             <div className="flex items-start justify-between gap-3 p-5">
               <div>
                 <p className="text-xs text-dark-muted">{formatDate(latest.created_at)}</p>
                 <h2 className="mt-1 text-lg font-semibold">{planName(latest)}</h2>
                 <p className="text-sm text-dark-muted">
-                  <MethodChip method={latest.payment_method} label={methodLabel(latest.payment_method)} /> · Ref. <span className="font-mono">{latest.reference || "—"}</span>
+                  <MethodChip method={latest.payment_method} label={providerLabel(latest)} /> · Ref. <span className="font-mono">{latest.reference || "—"}</span>
                 </p>
               </div>
               <p className="shrink-0 text-xl font-semibold tabular-nums">{formatMT(latest.amount)}</p>
             </div>
-            <div className="border-t border-danger/15 bg-danger/[0.05] px-5 py-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-danger">Motivo</p>
+            <div
+              className={`border-t px-5 py-4 ${
+                latestNeedsReview
+                  ? "border-warning/15 bg-warning/[0.05]"
+                  : "border-danger/15 bg-danger/[0.05]"
+              }`}
+            >
+              <p className={`text-xs font-semibold uppercase tracking-wide ${latestNeedsReview ? "text-warning" : "text-danger"}`}>
+                {latestNeedsReview ? "Em verificação" : "Motivo"}
+              </p>
               <p className="mt-1 text-sm leading-6 text-dark-text">
-                {latest.notes?.trim() ||
-                  "Não foi possível confirmar este pagamento. Verifique a referência e o valor enviados."}
+                {latestNeedsReview
+                  ? "O seu pagamento foi recebido mas precisa de verificação manual antes de ser aplicado. Não efectue um novo pagamento; a equipa vai analisar e contactar."
+                  : latest.notes?.trim() ||
+                    "Não foi possível confirmar este pagamento. Verifique a referência e o valor enviados."}
               </p>
             </div>
-            <div className="p-4">
-              <Link
-                href="/dashboard/planos"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brandGlow px-5 py-3.5 text-sm font-bold text-dark-bg transition hover:brightness-110"
-              >
-                <RotateCcw size={16} /> Tentar de novo
-              </Link>
-            </div>
+            {!latestNeedsReview && (
+              <div className="p-4">
+                <Link
+                  href="/dashboard/planos"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-brandGlow px-5 py-3.5 text-sm font-bold text-dark-bg transition hover:brightness-110"
+                >
+                  <RotateCcw size={16} /> Tentar de novo
+                </Link>
+              </div>
+            )}
           </article>
         )}
 
         {/* Pendentes */}
-        {pending.map((payment) => (
-          <article key={payment.id} className="overflow-hidden rounded-2xl border border-warning/20 bg-dark-surface">
-            <div className="flex items-start justify-between gap-3 p-5">
-              <div>
-                <p className="text-xs text-dark-muted">{formatDate(payment.created_at)}</p>
-                <h2 className="mt-1 text-lg font-semibold">{planName(payment)}</h2>
-                <p className="text-sm text-dark-muted">
-                  <MethodChip method={payment.payment_method} label={methodLabel(payment.payment_method)} /> · Ciclo {payment.billing_cycle === "monthly" ? "mensal" : "anual"}
-                </p>
+        {pending.map((payment) => {
+          const needsReview = payment.reconciliation_required;
+          return (
+            <article
+              key={payment.id}
+              className={`overflow-hidden rounded-2xl border bg-dark-surface ${needsReview ? "border-warning/25" : "border-warning/20"}`}
+            >
+              <div className="flex items-start justify-between gap-3 p-5">
+                <div>
+                  <p className="text-xs text-dark-muted">{formatDate(payment.created_at)}</p>
+                  <h2 className="mt-1 text-lg font-semibold">{planName(payment)}</h2>
+                  <p className="text-sm text-dark-muted">
+                    <MethodChip method={payment.payment_method} label={providerLabel(payment)} /> · Ciclo {payment.billing_cycle === "monthly" ? "mensal" : "anual"}
+                  </p>
+                </div>
+                <p className="shrink-0 text-xl font-semibold tabular-nums text-brandGlow">{formatMT(payment.amount)}</p>
               </div>
-              <p className="shrink-0 text-xl font-semibold tabular-nums text-brandGlow">{formatMT(payment.amount)}</p>
-            </div>
-            <div className="border-t border-dark-border px-5 py-4">
-              <p className="text-xs text-dark-muted">Referência</p>
-              <p className="mt-1 break-all font-mono text-sm">{payment.reference || "—"}</p>
-            </div>
-          </article>
-        ))}
+              <div className="border-t border-dark-border px-5 py-4">
+                <p className="text-xs text-dark-muted">Referência</p>
+                <p className="mt-1 break-all font-mono text-sm">{payment.reference || "—"}</p>
+                {needsReview ? (
+                  <p className="mt-3 rounded-xl border border-warning/20 bg-warning/[0.06] px-3.5 py-2.5 text-sm text-dark-text">
+                    Este pagamento está em verificação manual. Não pague novamente.
+                  </p>
+                ) : payment.provider === "epay" ? (
+                  <form action={resumeEpayPayment} className="mt-4">
+                    <input type="hidden" name="payment_id" value={payment.id} />
+                    <button
+                      type="submit"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-brandGlow px-5 py-3.5 text-sm font-bold text-dark-bg transition hover:brightness-110"
+                    >
+                      Retomar pagamento na EPay <ArrowRight size={16} />
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
 
         {/* Histórico */}
         <section className="space-y-3">
@@ -221,9 +311,9 @@ export default async function Pagamentos({
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{planName(p)}</p>
                       <p className="text-xs text-dark-muted">
-                        {formatDate(p.created_at)} · <MethodChip method={p.payment_method} label={methodLabel(p.payment_method)} />
+                        {formatDate(p.created_at)} · <MethodChip method={p.payment_method} label={providerLabel(p)} />
                       </p>
-                      {p.status === "rejected" && p.notes && (
+                      {p.status === "rejected" && p.notes && !p.reconciliation_required && (
                         <p className="mt-0.5 truncate text-xs text-danger">Motivo: {p.notes}</p>
                       )}
                     </div>

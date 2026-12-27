@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   ChevronDown,
@@ -8,15 +9,30 @@ import {
 } from "lucide-react";
 import { requirePlatformAdmin } from "@/lib/supabase/platform";
 import { formatMT } from "@/lib/format";
-import { decidePayment, savePlan } from "./actions";
+import { createManualPayment, decidePayment, savePlan } from "./actions";
 import { MethodChip } from "@/components/payments/MethodLogo";
 
 const paymentLabels: Record<string, string> = {
   pending: "Pendente",
   confirmed: "Confirmado",
   rejected: "Rejeitado",
+  cancelled: "Cancelado",
   refunded: "Reembolsado",
 };
+
+const providerLabels: Record<string, string> = {
+  epay: "ePay",
+  paysuite: "PaySuite",
+  riha: "RIHA",
+  manual: "Manual",
+};
+
+const automatedProviders = new Set(["epay", "paysuite", "riha"]);
+
+function providerLabel(provider: string | null) {
+  if (!provider) return "Manual / legado";
+  return providerLabels[provider] ?? provider;
+}
 
 const subscriptionLabels: Record<string, string> = {
   pending: "Pendente",
@@ -52,7 +68,8 @@ function formatDate(value: string | null) {
   });
 }
 
-function formatDateTime(value: string) {
+function formatDateTime(value: string | null) {
+  if (!value) return "—";
   return new Date(value).toLocaleString("pt-MZ", {
     day: "2-digit",
     month: "short",
@@ -65,7 +82,7 @@ function formatDateTime(value: string) {
 const FIELD =
   "w-full rounded-xl border border-dark-border bg-dark-bg px-3 py-2.5 text-sm text-dark-text outline-none transition placeholder:text-dark-faint focus:border-brandGlow/50 focus:ring-2 focus:ring-brandGlow/10";
 
-type Tab = "pedidos" | "assinaturas" | "planos" | "resumo";
+type Tab = "pedidos" | "reconciliacao" | "assinaturas" | "planos" | "resumo";
 
 export default async function PlatformAdmin({
   searchParams,
@@ -89,12 +106,13 @@ export default async function PlatformAdmin({
   const planName = (id: string) => allPlans.find((p) => p.id === id)?.name ?? "Plano";
 
   const pending = allPayments.filter((p) => p.status === "pending");
+  const reconciliation = allPayments.filter((p) => p.reconciliation_required);
   const revenue = allPayments
     .filter((p) => p.status === "confirmed")
     .reduce((sum, p) => sum + Number(p.amount || 0), 0);
   const activeSubs = allSubs.filter((s) => s.status === "active").length;
 
-  const tab: Tab = (["pedidos", "assinaturas", "planos", "resumo"] as const).includes(searchParams?.tab as Tab)
+  const tab: Tab = (["pedidos", "reconciliacao", "assinaturas", "planos", "resumo"] as const).includes(searchParams?.tab as Tab)
     ? (searchParams!.tab as Tab)
     : "pedidos";
   const showAllPayments = searchParams?.ver === "todos";
@@ -102,6 +120,7 @@ export default async function PlatformAdmin({
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: "pedidos", label: "Pedidos", count: pending.length },
+    { key: "reconciliacao", label: "Reconciliação", count: reconciliation.length },
     { key: "assinaturas", label: "Assinaturas", count: allSubs.length },
     { key: "planos", label: "Planos", count: allPlans.length },
     { key: "resumo", label: "Resumo" },
@@ -135,6 +154,11 @@ export default async function PlatformAdmin({
             {pending.length
               ? `${pending.length} pagamento${pending.length === 1 ? "" : "s"} à espera de decisão.`
               : "Nenhum pagamento à espera de decisão."}
+            {reconciliation.length > 0 && (
+              <span className="text-warning">
+                {" "}{reconciliation.length} a precisar de reconciliação.
+              </span>
+            )}
           </p>
         </header>
 
@@ -146,12 +170,23 @@ export default async function PlatformAdmin({
                 ? "Este pagamento já não está pendente."
                 : searchParams.erro === "pagamento_invalido"
                   ? "O pagamento não corresponde a uma assinatura válida."
-                  : "Não foi possível actualizar o pagamento. Tente novamente."}
+                  : searchParams.erro === "pagamento_manual_pendente"
+                    ? "Este negócio já tem um pagamento pendente; resolva-o antes de criar outro."
+                    : searchParams.erro === "pagamento_manual_plano"
+                      ? "O plano não está disponível para um pagamento manual."
+                      : searchParams.erro === "pagamento_manual_invalido"
+                        ? "Preencha os dados obrigatórios do pagamento manual."
+                        : "Não foi possível actualizar o pagamento. Tente novamente."}
           </div>
         )}
         {searchParams?.resultado === "pagamento_atualizado" && (
           <div role="status" className="rounded-xl border border-brandGlow/20 bg-brandGlow/10 px-4 py-3 text-sm font-medium text-brandGlow">
             ✓ Pagamento actualizado.
+          </div>
+        )}
+        {searchParams?.resultado === "pagamento_manual_criado" && (
+          <div role="status" className="rounded-xl border border-brandGlow/20 bg-brandGlow/10 px-4 py-3 text-sm font-medium text-brandGlow">
+            ✓ Pedido manual criado. Confirme apenas depois de verificar o comprovativo.
           </div>
         )}
 
@@ -184,7 +219,65 @@ export default async function PlatformAdmin({
 
         {/* ── PEDIDOS ───────────────────────────────────────── */}
         {tab === "pedidos" && (
-          <section className="space-y-3">
+          <section className="space-y-5">
+            <article className="rounded-2xl border border-dark-border bg-dark-surface p-4 sm:p-5">
+              <h2 className="text-base font-semibold">Criar pagamento manual de contingência</h2>
+              <p className="mt-1 text-sm leading-6 text-dark-muted">
+                Uso exclusivo da administração da plataforma quando o checkout automático não estiver disponível. Registe a referência da transacção ou uma nota/evidência; o pedido ficará pendente para confirmação abaixo.
+              </p>
+              <form action={createManualPayment} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="text-xs text-dark-muted">
+                  Negócio
+                  <select name="business_id" required className={`${FIELD} mt-1.5`} defaultValue="">
+                    <option value="" disabled>Escolha um negócio</option>
+                    {allBusinesses.map((business) => (
+                      <option key={business.id} value={business.id}>{business.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs text-dark-muted">
+                  Plano
+                  <select name="plan_id" required className={`${FIELD} mt-1.5`} defaultValue="">
+                    <option value="" disabled>Escolha um plano pago</option>
+                    {allPlans.filter((plan) => plan.active && ["basico", "profissional", "empresarial"].includes(plan.slug)).map((plan) => (
+                      <option key={plan.id} value={plan.id}>{plan.name} · {formatMT(plan.monthly_price)} / mês · {formatMT(plan.yearly_price)} / ano</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs text-dark-muted">
+                  Ciclo
+                  <select name="billing_cycle" required className={`${FIELD} mt-1.5`} defaultValue="monthly">
+                    <option value="monthly">Mensal</option>
+                    <option value="yearly">Anual</option>
+                  </select>
+                </label>
+                <label className="text-xs text-dark-muted">
+                  Método recebido
+                  <select name="payment_method" required className={`${FIELD} mt-1.5`} defaultValue="mpesa">
+                    <option value="mpesa">M-Pesa</option>
+                    <option value="emola">e-Mola</option>
+                    <option value="mkesh">mKesh</option>
+                    <option value="bank_transfer">Transferência bancária</option>
+                    <option value="cash">Dinheiro</option>
+                    <option value="other">Outro</option>
+                  </select>
+                </label>
+                <label className="text-xs text-dark-muted">
+                  Referência da transacção (opcional)
+                  <input name="transaction_id" className={`${FIELD} mt-1.5`} maxLength={120} />
+                </label>
+                <label className="text-xs text-dark-muted">
+                  Nota/evidência (obrigatória se não houver referência)
+                  <input name="notes" className={`${FIELD} mt-1.5`} maxLength={500} placeholder="Ex.: comprovativo conferido pela equipa" />
+                </label>
+                <div className="sm:col-span-2 sm:flex sm:justify-end">
+                  <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-warning/30 bg-warning/10 px-5 py-2.5 text-sm font-semibold text-warning transition hover:bg-warning/15 sm:w-auto">
+                    Criar pedido manual pendente
+                  </button>
+                </div>
+              </form>
+            </article>
+
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-dark-faint">
                 {showAllPayments ? "Todos os pedidos" : "À espera de decisão"}
@@ -231,16 +324,24 @@ export default async function PlatformAdmin({
                             <dd className="font-medium"><MethodChip method={payment.payment_method} label={methodLabels[payment.payment_method] ?? payment.payment_method} /></dd>
                           </div>
                           <div>
+                            <dt className="text-xs text-dark-faint">Fornecedor</dt>
+                            <dd className="font-medium">{providerLabel(payment.provider)}</dd>
+                          </div>
+                          <div>
                             <dt className="text-xs text-dark-faint">Data</dt>
                             <dd className="font-medium">{formatDateTime(payment.created_at)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-dark-faint">Estado no fornecedor</dt>
+                            <dd className="font-medium">{payment.provider_status || "—"}</dd>
                           </div>
                           <div className="col-span-2 sm:col-span-1">
                             <dt className="text-xs text-dark-faint">Referência</dt>
                             <dd className="break-all font-mono text-xs font-medium">{payment.reference || "—"}</dd>
                           </div>
-                          <div className="col-span-2 sm:col-span-1">
-                            <dt className="text-xs text-dark-faint">ID da transacção</dt>
-                            <dd className="break-all font-mono text-xs font-medium">{payment.transaction_id || "—"}</dd>
+                          <div className="col-span-2 sm:col-span-3">
+                            <dt className="text-xs text-dark-faint">ID no fornecedor / transacção</dt>
+                            <dd className="break-all font-mono text-xs font-medium">{payment.provider_payment_id || payment.transaction_id || "—"}</dd>
                           </div>
                           {payment.notes && (
                             <div className="col-span-2 sm:col-span-4">
@@ -248,7 +349,27 @@ export default async function PlatformAdmin({
                               <dd className="text-sm">{payment.notes}</dd>
                             </div>
                           )}
+                          {payment.reconciliation_required && (
+                            <div className="col-span-2 rounded-xl border border-warning/25 bg-warning/10 p-3 sm:col-span-4">
+                              <dt className="flex items-center gap-1.5 text-xs font-semibold text-warning">
+                                <AlertTriangle className="h-3.5 w-3.5" aria-hidden /> Reconciliação necessária
+                                {payment.reconciliation_flagged_at && (
+                                  <span className="font-normal"> · {formatDateTime(payment.reconciliation_flagged_at)}</span>
+                                )}
+                              </dt>
+                              <dd className="mt-1 break-words text-xs leading-5 text-dark-text">
+                                {payment.reconciliation_reason || "Verificar este pagamento no painel do fornecedor."}
+                              </dd>
+                            </div>
+                          )}
                         </dl>
+
+                        {isPending && automatedProviders.has(payment.provider ?? "") && (
+                          <p className="mt-3 flex items-start gap-2 rounded-xl border border-warning/20 bg-warning/[0.06] px-3.5 py-2.5 text-xs leading-5 text-dark-text">
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+                            Pagamento automático {providerLabel(payment.provider)}. O webhook confirma ou rejeita sozinho; só use a decisão manual depois de verificar o estado real no painel do fornecedor.
+                          </p>
+                        )}
 
                         {isPending && (
                           <form action={decidePayment} className="mt-4 space-y-3">
@@ -281,6 +402,71 @@ export default async function PlatformAdmin({
                     </li>
                   );
                 })}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* ── RECONCILIAÇÃO ─────────────────────────────────── */}
+        {tab === "reconciliacao" && (
+          <section className="space-y-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-dark-faint">
+              Pagamentos para verificar manualmente
+            </h2>
+            {reconciliation.length === 0 ? (
+              <div className="rounded-2xl border border-dark-border bg-dark-surface px-6 py-12 text-center">
+                <CheckCircle2 className="mx-auto h-9 w-9 text-brandGlow" aria-hidden />
+                <p className="mt-3 font-semibold">Nada a reconciliar.</p>
+                <p className="mt-1 text-sm text-dark-muted">Pagamentos pagos que não puderam ser aplicados automaticamente aparecem aqui.</p>
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {reconciliation.map((payment) => (
+                  <li key={payment.id}>
+                    <article className="rounded-2xl border border-warning/25 bg-dark-surface p-4 sm:p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-base font-semibold">{businessName(payment.business_id)}</p>
+                          <p className="text-sm text-dark-muted">
+                            {planName(payment.plan_id)} · {payment.billing_cycle === "monthly" ? "mensal" : "anual"} · {providerLabel(payment.provider)}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-xl font-bold tabular-nums">{formatMT(payment.amount)}</p>
+                          <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs ${statusClass(payment.status)}`}>
+                            {paymentLabels[payment.status] ?? payment.status}
+                          </span>
+                        </div>
+                      </div>
+                      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-white/[0.03] p-3 text-sm sm:grid-cols-4">
+                        <div>
+                          <dt className="text-xs text-dark-faint">Referência</dt>
+                          <dd className="break-all font-mono text-xs font-medium">{payment.reference || "—"}</dd>
+                        </div>
+                        <div className="col-span-1 sm:col-span-2">
+                          <dt className="text-xs text-dark-faint">ID no fornecedor</dt>
+                          <dd className="break-all font-mono text-xs font-medium">{payment.provider_payment_id || payment.transaction_id || "—"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-dark-faint">Marcado em</dt>
+                          <dd className="font-medium">{formatDateTime(payment.reconciliation_flagged_at)}</dd>
+                        </div>
+                        <div className="col-span-2 rounded-xl border border-warning/25 bg-warning/10 p-3 sm:col-span-4">
+                          <dt className="text-xs font-semibold text-warning">Motivo</dt>
+                          <dd className="mt-1 break-words text-xs leading-5 text-dark-text">
+                            {payment.reconciliation_reason || "Sem detalhe registado."}
+                          </dd>
+                        </div>
+                        {payment.notes && (
+                          <div className="col-span-2 sm:col-span-4">
+                            <dt className="text-xs text-dark-faint">Nota</dt>
+                            <dd className="text-sm">{payment.notes}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </article>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
@@ -414,6 +600,7 @@ export default async function PlatformAdmin({
               { label: "Receita confirmada", value: formatMT(revenue) },
               { label: "Assinaturas activas", value: activeSubs },
               { label: "Pagamentos pendentes", value: pending.length },
+              { label: "Em reconciliação", value: reconciliation.length },
               { label: "Negócios registados", value: allBusinesses.length },
               { label: "Planos disponíveis", value: allPlans.filter((p) => p.active).length },
               { label: "Pagamentos confirmados", value: allPayments.filter((p) => p.status === "confirmed").length },

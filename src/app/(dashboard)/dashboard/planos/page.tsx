@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getPrimaryCheckoutProvider } from "@/lib/payments/providers";
 import { PlanPicker } from "./PlanPicker";
 
 export default async function PlanosPage({
@@ -15,7 +16,6 @@ export default async function PlanosPage({
       "id,name,slug,description,monthly_price,yearly_price,currency,limits,features"
     )
     .eq("active", true)
-    .neq("slug", "basico")
     .order("display_order");
 
   const plans = (data ?? []).map((p) => ({
@@ -55,6 +55,7 @@ export default async function PlanosPage({
       <PlanPicker
         plans={plans}
         error={searchParams.erro}
+        checkoutAvailable={getPrimaryCheckoutProvider() !== null}
       />
       </div>
     </div>
