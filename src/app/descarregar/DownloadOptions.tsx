@@ -1,121 +1,19 @@
 "use client";
-
-import { useEffect, useState } from "react";
-import { Download, Share, SquarePlus, ShieldCheck } from "lucide-react";
-
-type Platform = "android" | "ios" | "other";
-
-const APK_URL = "/download/ContaCerta.apk";
-
-function detect(): Platform {
-  const ua = navigator.userAgent;
-  if (/android/i.test(ua)) return "android";
-  // iPadOS apresenta-se como Mac, mas tem ecrã táctil.
-  if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
-    return "ios";
-  }
-  return "other";
-}
-
-function AndroidCard({ highlight }: { highlight: boolean }) {
-  return (
-    <section
-      className={`rounded-3xl border p-5 ${
-        highlight ? "border-brandGlow/40 bg-brand/15" : "border-dark-border bg-dark-surface/60"
-      }`}
-    >
-      <h2 className="text-lg font-bold">Android</h2>
-      <a
-        href={APK_URL}
-        download="ContaCerta.apk"
-        className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brandGlow text-base font-bold text-onglow active:scale-[0.98]"
-      >
-        <Download className="h-5 w-5" aria-hidden="true" />
-        Descarregar app (1,5 MB)
-      </a>
-      <ol className="mt-4 space-y-2 text-sm leading-6 text-dark-muted">
-        <li>
-          <b className="text-dark-text">1.</b> Toque em <b className="text-dark-text">Descarregar app</b>.
-        </li>
-        <li>
-          <b className="text-dark-text">2.</b> Abra o ficheiro <b className="text-dark-text">ContaCerta.apk</b>{" "}
-          quando terminar.
-        </li>
-        <li>
-          <b className="text-dark-text">3.</b> Se o celular pedir, permita{" "}
-          <b className="text-dark-text">instalar apps desta origem</b> e toque em{" "}
-          <b className="text-dark-text">Instalar</b>.
-        </li>
-      </ol>
-      <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-dark-faint">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brandGlow" aria-hidden="true" />
-        O aviso aparece porque a app ainda não está na Play Store. É a app oficial do
-        ContaCerta, assinada por nós.
-      </p>
-    </section>
-  );
-}
-
-function IosCard({ highlight }: { highlight: boolean }) {
-  return (
-    <section
-      className={`rounded-3xl border p-5 ${
-        highlight ? "border-brandGlow/40 bg-brand/15" : "border-dark-border bg-dark-surface/60"
-      }`}
-    >
-      <h2 className="text-lg font-bold">iPhone</h2>
-      <p className="mt-1 text-sm text-dark-muted">No Safari, em 2 passos:</p>
-      <ol className="mt-4 space-y-3 text-sm leading-6 text-dark-muted">
-        <li className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-dark-elevated">
-            <Share className="h-5 w-5 text-brandGlow" aria-hidden="true" />
-          </span>
-          <span>
-            Toque em <b className="text-dark-text">Partilhar</b>, no fundo do ecrã.
-          </span>
-        </li>
-        <li className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-dark-elevated">
-            <SquarePlus className="h-5 w-5 text-brandGlow" aria-hidden="true" />
-          </span>
-          <span>
-            Escolha <b className="text-dark-text">Adicionar ao ecrã principal</b>.
-          </span>
-        </li>
-      </ol>
-      <p className="mt-4 text-xs leading-5 text-dark-faint">
-        O ícone do ContaCerta aparece junto das outras apps e abre em ecrã inteiro.
-      </p>
-    </section>
-  );
-}
-
-export function DownloadOptions() {
-  const [platform, setPlatform] = useState<Platform | null>(null);
-
-  useEffect(() => {
-    setPlatform(detect());
-  }, []);
-
-  // Antes de saber o aparelho (ou num computador), mostra as duas opções.
-  if (platform === "ios") {
-    return (
-      <div className="mt-8 space-y-4">
-        <IosCard highlight />
-      </div>
-    );
-  }
-  if (platform === "android") {
-    return (
-      <div className="mt-8 space-y-4">
-        <AndroidCard highlight />
-      </div>
-    );
-  }
-  return (
-    <div className="mt-8 space-y-4">
-      <AndroidCard highlight={false} />
-      <IosCard highlight={false} />
-    </div>
-  );
-}
+import { useEffect,useState } from "react";
+/* eslint-disable @next/next/no-img-element -- approved optimized responsive image. */
+type Platform="android"|"ios"|null;
+export function DownloadOptions(){const [platform,setPlatform]=useState<Platform>(null);
+useEffect(()=>{const ua=navigator.userAgent;setPlatform(/android/i.test(ua)?"android":/iphone|ipad|ipod/i.test(ua)||(/macintosh/i.test(ua)&&navigator.maxTouchPoints>1)?"ios":null)},[]);
+const androidButton=(<a className={"btn "+(platform==="ios"?"secondary":"primary")} href="#android"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Android</a>);const iosButton=(<a className={"btn "+(platform==="ios"?"primary":"secondary")} href="#iphone"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg> iPhone</a>);const androidCard=(<article className="install-card" id="android" data-platform="android" data-recommended={platform==="android"?"":undefined}><div className="install-head"><span className="install-icon"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><span className="recommendation" hidden={platform!=="android"}><span className="dot"></span> Para este dispositivo</span></div><h3>Android</h3><p className="install-description">Descarregue a aplicação oficial em formato APK.</p><a className="btn primary install-button" href="/download/ContaCerta.apk" download="ContaCerta.apk"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Descarregar APK <span className="file-size">1,5 MB</span></a>
+<ol className="install-steps"><li><span className="step-index">01</span><div><b>Descarregue o ficheiro.</b><p>Toque em Descarregar APK.</p></div></li><li><span className="step-index">02</span><div><b>Abra ContaCerta.apk.</b><p>Quando terminar, abra o ficheiro descarregado.</p></div></li><li><span className="step-index">03</span><div><b>Instale a aplicação.</b><p>Se o Android pedir autorização para instalar desta origem, permita apenas para instalar o ficheiro oficial e toque em Instalar.</p></div></li></ol><div className="install-note"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/><path d="m9 12 2 2 4-4"/></svg><p>A app é distribuída directamente pelo ContaCerta e ainda não está na Play Store. Pode voltar a desactivar a autorização de instalação depois.</p></div></article>);const iosCard=(<article className="install-card" id="iphone" data-platform="ios" data-recommended={platform==="ios"?"":undefined}><div className="install-head"><span className="install-icon"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg></span><span className="recommendation" hidden={platform!=="ios"}><span className="dot"></span> Para este dispositivo</span></div><h3>iPhone</h3><p className="install-description">Adicione a versão web ao ecrã principal. Não precisa de APK.</p><a className="btn secondary install-button" href="/"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M9 6.5h.01"/></svg> Abrir ContaCerta <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+<ol className="install-steps"><li><span className="step-index"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01M9 6.5h.01"/></svg></span><div><b>Abra o site no Safari.</b><p>No iPhone, abra o Safari e visite contacertamz.site.</p></div></li><li><span className="step-index"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg></span><div><b>Toque em Partilhar.</b><p>Encontre o botão de partilha do Safari.</p></div></li><li><span className="step-index"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><div><b>Adicionar ao ecrã principal.</b><p>Escolha essa opção e confirme em Adicionar.</p></div></li></ol><div className="install-note"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4"/></svg><p>O ícone aparece junto das suas outras apps e abre a versão web do ContaCerta.</p></div></article>);
+return (<div className="cc-marketing download-page"><a className="skip" href="#main">Ir ao conteúdo</a><header className="header"><nav className="nav shell download-nav" aria-label="Navegação"><a className="brand" href="/" aria-label="ContaCerta, início"><img src="/icons/icon-512.png" alt="" width="42" height="42" /><span>Conta<span className="brand-green">Certa</span></span></a><div className="download-nav-actions"><a className="plain download-back" href="/"><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg> Voltar ao início</a><a className="btn primary compact" href="/login">Entrar <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div></nav></header>
+<main id="main">
+<section className="shell section download-hero"><div className="download-lead"><p className="eyebrow"><span className="dot"></span> INSTALAR A APP</p><h1>Leve o seu<br />negócio <em>no bolso.</em></h1><p>Venda, veja o stock e saiba quem lhe deve. O ContaCerta acompanha o seu negócio no telemóvel.</p><div className="download-hero-actions">{platform==="ios"?<>{iosButton}{androidButton}</>:<>{androidButton}{iosButton}</>}</div><p className="download-small">Gratuita para instalar · A mesma conta do site</p></div><figure className="download-hero-art"><img src="/marketing/ios-home-1200.webp" srcSet="/marketing/ios-home-600.webp 600w, /marketing/ios-home-1200.webp 1200w" sizes="(max-width:760px) 100vw, 54vw" width="1200" height="800" alt="Mockup do ícone ContaCerta no ecrã principal de um iPhone" loading="eager" decoding="async" /></figure></section>
+<section className="install-section section"><div className="shell"><div className="section-heading"><div><p className="eyebrow"><span className="dot"></span> ESCOLHA O SEU TELEMÓVEL</p><h2>Pronto a instalar.</h2></div><p>Escolha o seu sistema e siga os passos. Não precisa de criar outra conta.</p></div>
+<div className="install-grid" id="install-grid">
+{platform==="ios"?<>{iosCard}{androidCard}</>:<>{androidCard}{iosCard}</>}
+</div></div></section>
+<section className="shell download-benefits" aria-label="Vantagens da instalação"><div><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span><b>Gratuita para instalar</b><small>Descarregamento ou acesso web</small></span></div><div><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span><b>A mesma conta</b><small>Entre com os seus dados existentes</small></span></div><div><svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 15.5a5.5 5.5 0 0 1 7 0M12 19h.01"/></svg><span><b>Vendas sem internet</b><small>Sincronizam quando a ligação voltar</small></span></div></section>
+<section className="shell download-final"><div><p className="eyebrow"><span className="dot"></span> JÁ TEM A APP?</p><h2>O seu negócio espera por si.</h2><p>Entre na sua conta e continue a gerir as suas vendas.</p></div><a className="btn light" href="/login">Entrar no ContaCerta <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></section>
+</main><footer className="shell footer download-footer"><div className="footer-bottom"><span>© 2026 ContaCerta · Um produto da NEXT</span><div><a href="/politica-de-privacidade">Privacidade</a><a href="/termos-de-servico">Termos</a><a href="/">Início</a></div></div></footer></div>)}
