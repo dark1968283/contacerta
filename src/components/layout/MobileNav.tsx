@@ -297,7 +297,7 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
               e.stopPropagation();
             }
           }}
-          className="relative flex touch-none select-none items-center gap-1 rounded-full border border-dark-border bg-dark-surface/95 p-1.5 shadow-2xl shadow-black/40 backdrop-blur"
+          className="cc-chrome-glass relative flex touch-none select-none items-center gap-1 rounded-full border border-dark-border bg-dark-surface/95 p-1.5 shadow-2xl shadow-black/40 backdrop-blur"
         >
           {rest && (
             <LightGlass material="clear" refraction={12} dispersion={0.45}>

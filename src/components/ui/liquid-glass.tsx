@@ -91,11 +91,15 @@ export function detectEngine(): GlassEngine {
   return detectedEngine;
 }
 
-let detectedMode: "refract" | "frost" | null = null;
-function detectMode(): "refract" | "frost" {
-  if (detectedMode) return detectedMode;
-  detectedMode = detectEngine() === "chromium" ? "refract" : "frost";
-  return detectedMode;
+/**
+ * Telemóveis e ecrãs tácteis usam vidro fosco: o filtro SVG de refracção no
+ * backdrop-filter é recalculado enquanto a página desliza e trava o scroll.
+ * Manter igual à media query do vidro em globals.css.
+ */
+const LIGHT_GLASS_QUERY = "(pointer: coarse), (max-width: 767px)";
+
+export function resolveGlassMode(engine: GlassEngine, lightDevice: boolean): "refract" | "frost" {
+  return engine === "chromium" && !lightDevice ? "refract" : "frost";
 }
 
 // --------------------------------------------------------------------------
@@ -1075,7 +1079,20 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
   const engine = React.useMemo(() => (typeof window === "undefined" ? "chromium" : detectEngine()), []);
 
   useIsoLayoutEffect(() => {
-    setMode(requestedMode === "auto" ? detectMode() : requestedMode);
+    if (requestedMode !== "auto") {
+      setMode(requestedMode);
+      return;
+    }
+    // Atualiza só na mudança do breakpoint/pointer, nunca durante o scroll.
+    const query = window.matchMedia(LIGHT_GLASS_QUERY);
+    const update = () => setMode(resolveGlassMode(detectEngine(), query.matches));
+    update();
+    if (query.addEventListener) {
+      query.addEventListener("change", update);
+      return () => query.removeEventListener("change", update);
+    }
+    query.addListener(update);
+    return () => query.removeListener(update);
   }, [requestedMode]);
 
   useIsoLayoutEffect(() => {
@@ -1116,9 +1133,11 @@ function useLiquidGlass(options: LiquidGlassOptions, rootRef: React.RefObject<HT
       );
       if (field) {
         const markup = filterMarkup({ w, h, field, material, appearance, refraction: amount, dispersion, tint: tintRGB, nested });
-        if (heldFilter && heldFilter !== filterId) releaseFilter(heldFilter);
-        acquireFilter(filterId, markup);
-        heldFilter = filterId;
+        if (heldFilter !== filterId) {
+          if (heldFilter) releaseFilter(heldFilter);
+          acquireFilter(filterId, markup);
+          heldFilter = filterId;
+        }
       } else if (heldFilter) {
         releaseFilter(heldFilter);
         heldFilter = null;

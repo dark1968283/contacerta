@@ -548,6 +548,23 @@ html [data-liquid-glass="frost"] > .lg-lens {
   background-color: var(--lens-frost);
 }
 
+/* Telemóvel/táctil: desfoque só nas barras fixas, que têm conteúdo a passar por
+   trás. A gota e os filtros de período ficam apenas semitransparentes. */
+@media (pointer: coarse), (max-width: 767px) {
+  html [data-liquid-glass] > .lg-lens {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html .cc-chrome-glass[data-liquid-glass] > .lg-lens {
+    -webkit-backdrop-filter: blur(8px) saturate(1.2) !important;
+    backdrop-filter: blur(8px) saturate(1.2) !important;
+  }
+  /* O vidro fosco escurece a gota; isto mantém o separador activo visível. */
+  html[data-theme="dark"] .cc-tab-droplet[data-liquid-glass] > .lg-lens {
+    background-color: rgb(255 255 255 / 0.24);
+  }
+}
+
 /* Brilho de borda: luz a entrar pelo canto superior esquerdo. */
 html .cc-glass,
 html .cc-nav-item {
