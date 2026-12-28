@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import IntroBootScript from "@/components/intro/IntroBootScript";
 import ContaCertaSplash from "@/components/intro/ContaCertaSplash";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
@@ -47,7 +46,6 @@ export default function RootLayout({
 
         {children}
 
-        <ServiceWorkerRegister />
       </body>
     </html>
   );
