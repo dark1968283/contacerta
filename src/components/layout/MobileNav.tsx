@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { signOut } from "@/app/(auth)/actions";
 import { ThemeChooser } from "@/components/theme/ThemeToggle";
-import { LightGlass } from "@/components/ui/liquid-glass";
 import {
   MOBILE_LEFT_ITEMS,
   MOBILE_RIGHT_ITEMS,
@@ -92,6 +91,7 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     const tab = (e.target as HTMLElement).closest<HTMLElement>("[data-tab]");
+    suppressClick.current = false;
     if (!tab || e.button !== 0) return;
     drag.current = { active: true, moved: false, startX: e.clientX, pointerId: e.pointerId, href: tab.dataset.tab ?? null };
   }
@@ -157,7 +157,7 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
             <motion.button
               type="button"
               aria-label="Fechar menu Mais"
-              className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-md md:hidden"
+              className="fixed inset-0 z-[60] bg-black/55 md:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -281,9 +281,8 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
 
       <nav
         aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        <LightGlass material="clear" refraction={26} dispersion={0.35}>
         <div
           ref={barRef}
           onPointerDown={onPointerDown}
@@ -297,23 +296,18 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
               e.stopPropagation();
             }
           }}
-          className="cc-chrome-glass relative flex touch-none select-none items-center gap-1 rounded-full border border-dark-border bg-dark-surface/95 p-1.5 shadow-2xl shadow-black/40 backdrop-blur"
+          className="cc-mobile-tabs pointer-events-auto relative grid h-16 w-full max-w-[450px] grid-cols-5 touch-pan-y select-none items-stretch rounded-full p-[5px]"
         >
           {rest && (
-            <LightGlass material="clear" refraction={12} dispersion={0.45}>
-              <motion.span
-                aria-hidden
-                className="cc-tab-droplet pointer-events-none absolute left-0 top-0 rounded-full bg-white/10"
-                style={{ width: rest.w, height: rest.h }}
-                initial={false}
-                animate={{ x: dragX ?? rest.x, y: rest.y, scale: dragX !== null ? 1.16 : 1 }}
-                transition={
-                  dragX !== null
-                    ? { x: { type: "spring", stiffness: 900, damping: 50 }, scale: { type: "spring", stiffness: 500, damping: 22 } }
-                    : { type: "spring", stiffness: 420, damping: 30 }
-                }
-              />
-            </LightGlass>
+            <span
+              aria-hidden
+              className={`cc-mobile-tabs__lens pointer-events-none absolute left-0 top-0 rounded-full motion-reduce:transition-none ${dragX !== null ? "is-dragging" : ""}`}
+              style={{
+                width: rest.w,
+                height: rest.h,
+                transform: `translate3d(${dragX ?? rest.x}px, ${rest.y}px, 0) scale(${dragX !== null ? 1.08 : 1})`,
+              }}
+            />
           )}
 
           {MOBILE_LEFT_ITEMS.map((item) => (
@@ -325,11 +319,9 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
             href={NEW_SALE_HREF}
             aria-label="Vender: registar nova venda"
             aria-current={isActivePath(pathname, NEW_SALE_HREF) ? "page" : undefined}
-            className={`mx-1 flex h-14 min-w-[64px] flex-col items-center justify-center gap-0.5 rounded-full px-4 text-[11px] font-bold text-onglow shadow-[0_6px_24px_rgba(34,199,102,0.45)] outline-none transition active:scale-95 focus-visible:ring-2 focus-visible:ring-white ${
-              isActivePath(pathname, "/dashboard/vendas") ? "bg-brandGlow" : "bg-brandGlow"
-            }`}
+            className="cc-mobile-tabs__sell relative z-10 mx-1 flex min-w-0 flex-col items-center justify-center gap-[3px] rounded-full bg-brandGlow text-[10px] font-bold text-onglow outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-brandGlow motion-reduce:transition-none"
           >
-            <Plus className="h-6 w-6" strokeWidth={3} aria-hidden />
+            <Plus className="h-[22px] w-[22px]" strokeWidth={2.5} aria-hidden />
             Vender
           </Link>
 
@@ -349,7 +341,6 @@ export function MobileNav({ userLabel, avatarUrl, isPlatformAdmin = false }: Mob
             );
           })}
         </div>
-        </LightGlass>
       </nav>
     </>
   );
@@ -366,13 +357,13 @@ function NavTab({
   onClick?: () => void;
   ariaExpanded?: boolean;
 }) {
-  const classes = `relative z-10 flex min-w-[54px] flex-col items-center gap-0.5 rounded-full px-3 py-2 text-[11px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brandGlow ${
-    active ? "text-dark-text" : "text-dark-muted"
+  const classes = `relative z-10 flex min-w-0 flex-col items-center justify-center gap-[3px] rounded-full text-[10px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brandGlow motion-reduce:transition-none ${
+    active ? "text-brandGlow" : "text-dark-text"
   }`;
 
   const contents = (
     <>
-      <item.Icon filled={active} className={`relative h-6 w-6 ${active ? "text-brandGlow" : "text-dark-muted"}`} />
+      <item.Icon filled={active} className="relative h-[22px] w-[22px]" />
       <span className="relative">{item.label}</span>
     </>
   );
