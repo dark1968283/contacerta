@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Este middleware só garante "está autenticado" antes de chegar à página.
  */
 export async function middleware(request: NextRequest) {
+  const hadSession = request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
   let response = NextResponse.next({ request: { headers: request.headers } });
 
   const supabase = createServerClient(
@@ -44,7 +45,7 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/platform-admin");
 
   if (!user && isProtectedRoute) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL(hadSession ? "/login?reason=session" : "/login", request.url));
   }
 
   if (user && isAuthRoute) {

@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteURL } from "@/lib/site-url";
+import { verifyEmailOtp, type OtpState } from "@/lib/auth-otp";
+import { postAuthPath } from "@/lib/supabase/post-auth";
 
 export type AuthActionState = {
   error: string | null;
@@ -120,8 +122,9 @@ export async function requestPasswordReset(_prev: ResetState, formData: FormData
 
   // Por segurança, não dizemos se o email existe ou não.
   if (error && /rate|too many|seconds/i.test(error.message)) {
-    return { error: "Já pedimos um link há pouco. Espere um minuto e tente de novo." };
+    return { error: "Já pedimos um email há pouco. Espere um minuto e tente de novo." };
   }
+  if (error && (!error.status || error.status >= 500)) return { error: "Não foi possível pedir a recuperação agora. Verifique a ligação e tente novamente." };
   return { error: null, sent: true, email };
 }
 
@@ -146,4 +149,18 @@ export async function setNewPassword(_prev: NewPasswordState, formData: FormData
     return { error: traduzErroAuth(error.message) };
   }
   redirect("/dashboard?senha=nova");
+}
+
+/** Codes are validated by Supabase Auth, never generated or matched in the browser. */
+export async function verifyRecoveryCode(_prev: OtpState, formData: FormData): Promise<OtpState> {
+  const supabase = createClient();
+  const result = await verifyEmailOtp(formData, "recovery", params => supabase.auth.verifyOtp(params));
+  if (!result.success) return result;
+  return {error:null,success:true,nextPath:"/nova-senha"};
+}
+export async function verifySignupCode(_prev: OtpState, formData: FormData): Promise<OtpState> {
+  const supabase = createClient();
+  const result = await verifyEmailOtp(formData, "email", params => supabase.auth.verifyOtp(params));
+  if (!result.success) return result;
+  return {error:null,success:true,nextPath:await postAuthPath(supabase)};
 }

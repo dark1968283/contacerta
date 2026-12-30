@@ -30,6 +30,7 @@ export const EXPIRING_SOON_DAYS = 3;
 const DAY = 24 * 60 * 60 * 1000;
 
 type SubscriptionRow = {
+  status: string;
   current_period_end: string | null;
   plans?: { name: string } | { name: string }[] | null;
 };
@@ -48,7 +49,7 @@ export function computeSubscriptionState(rows: SubscriptionRow[] | null | undefi
   if (!list.length) return { kind: "none", planName: null, periodEnd: null, daysLeft: null };
 
   const valid = list
-    .filter((row) => row.current_period_end && new Date(row.current_period_end).getTime() > now)
+    .filter((row) => row.status === "active" && row.current_period_end && new Date(row.current_period_end).getTime() > now)
     .sort((a, b) => new Date(b.current_period_end!).getTime() - new Date(a.current_period_end!).getTime())[0];
 
   if (valid) {
@@ -62,7 +63,8 @@ export function computeSubscriptionState(rows: SubscriptionRow[] | null | undefi
   }
 
   const latest = list[0]!;
-  return { kind: "expired", planName: planNameOf(latest), periodEnd: latest.current_period_end, daysLeft: null };
+  const expired = latest.status === "expired" || (latest.status === "active" && latest.current_period_end !== null && Number.isFinite(Date.parse(latest.current_period_end)) && Date.parse(latest.current_period_end) <= now);
+  return { kind: expired ? "expired" : "none", planName: planNameOf(latest), periodEnd: latest.current_period_end, daysLeft: null };
 }
 
 /** O negócio está impedido de criar vendas, produtos e clientes. */

@@ -27,11 +27,11 @@ export function SubscriptionBanner({ state }: { state: SubscriptionState }) {
     state.kind === "none"
       ? "Este negócio não tem um plano activo"
       : blocked
-        ? `${plan} expirou${state.periodEnd ? ` a ${formatDate(state.periodEnd)}` : ""}`
+        ? "O seu plano expirou. Os seus dados continuam guardados."
         : `${plan} termina ${state.daysLeft === 1 ? "amanhã" : `em ${state.daysLeft} dias`}`;
 
   const description = blocked
-    ? "Não pode registar vendas, produtos nem clientes até renovar. Continua a ver os seus dados e a receber pagamentos de dívidas."
+    ? (state.kind === "none" ? "Escolha um plano para registar vendas, produtos e clientes. Pode consultar os dados existentes e receber pagamentos de dívidas." : "Renove para voltar a registar vendas, produtos e clientes. Continua a poder consultar os seus dados e receber pagamentos de dívidas.")
     : `Renove até ${formatDate(state.periodEnd)} para não ficar sem poder vender.`;
 
   const Icon = blocked ? AlertTriangle : Clock3;
@@ -41,11 +41,11 @@ export function SubscriptionBanner({ state }: { state: SubscriptionState }) {
       <div
         role={blocked ? "alert" : "status"}
         className={`flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center ${
-          blocked ? "border-danger/30 bg-danger/[0.08]" : "border-warning/30 bg-warning/[0.08]"
+          blocked ? "border-warning/35 bg-warning/[0.08]" : "border-warning/30 bg-warning/[0.08]"
         }`}
       >
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className={blocked ? "text-danger" : "text-warning"}>
+          <span className={"text-warning"}>
             <Icon className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0 text-sm">
@@ -56,9 +56,9 @@ export function SubscriptionBanner({ state }: { state: SubscriptionState }) {
         <Link
           href="/dashboard/planos"
           prefetch={false}
-          className="inline-flex shrink-0 items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-onbrand shadow-lg shadow-brand/20 transition-colors hover:bg-brand/90"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-onbrand shadow-lg shadow-brand/20 transition-colors hover:bg-brand/90"
         >
-          Renovar plano
+          {state.kind === "none" ? "Escolher plano" : "Renovar plano"}
         </Link>
       </div>
     </div>

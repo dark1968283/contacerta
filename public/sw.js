@@ -170,12 +170,18 @@ async function handleNavigation(event) {
   }
 }
 
+// Only a versioned response marked immutable is safe to reuse across builds.
+// Next dev chunks have stable URLs and no-store; ignore any cached old copy.
+function isImmutableNextAsset(response) {
+  return Boolean(response?.ok && /(?:^|,)\s*immutable\s*(?:,|$)/i.test(response.headers.get("cache-control") || ""));
+}
+
 async function handleNextAsset(request) {
   const cache = await caches.open(ASSETS_CACHE);
   const hit = await cache.match(request);
-  if (hit) return hit;
+  if (isImmutableNextAsset(hit)) return hit;
   const response = await fetch(request);
-  if (response.ok) {
+  if (isImmutableNextAsset(response)) {
     await cache.put(request, response.clone());
     trimCache(ASSETS_CACHE, MAX_ASSETS);
   }

@@ -1,0 +1,5 @@
+@keyframes cc-otp-shake { 0%,100% { transform: translateX(0); } 20% {transform:translateX(-5px);} 40% {transform:translateX(4px);} 60% {transform:translateX(-3px);} 80% {transform:translateX(2px);} }
+@keyframes cc-otp-confirm { 0% {opacity:.82;transform:scale(.985);} 100% {opacity:1;transform:scale(1);} }
+.cc-otp-error{animation:cc-otp-shake .34s ease-out both;}
+.cc-otp-success{animation:cc-otp-confirm .35s cubic-bezier(.22,1,.36,1) both;}
+@media(prefers-reduced-motion:reduce){.cc-otp-error,.cc-otp-success{animation:none;}}

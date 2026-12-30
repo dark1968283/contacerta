@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/layout/Logo";
+import "../../app/(auth)/login/login-pearl.css";
 
 /** Moldura simples para os ecrãs de recuperar a palavra-passe. */
 export function AuthCard({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
@@ -23,4 +24,4 @@ export const inputClass =
   "min-h-[52px] w-full rounded-xl border border-dark-border bg-dark-bg px-4 text-base text-dark-text outline-none transition placeholder:text-dark-faint focus:border-brandGlow/70 focus:ring-4 focus:ring-brandGlow/10";
 
 export const buttonClass =
-  "flex min-h-[52px] w-full items-center justify-center rounded-xl bg-brand px-5 text-base font-bold text-onbrand transition hover:bg-brand/90 active:scale-[0.98] disabled:opacity-60";
+  "btn-primary cc-login-pearl flex min-h-[52px] w-full items-center justify-center";

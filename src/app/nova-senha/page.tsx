@@ -6,7 +6,7 @@ import { NewPasswordForm } from "./NewPasswordForm";
 
 export const metadata: Metadata = { title: "Nova palavra-passe · ContaCerta" };
 
-/** Só se chega aqui pelo link do email (que já abre a sessão). */
+/** A recuperação por código ou link abre uma sessão autenticada. */
 export default async function NovaSenhaPage() {
   const supabase = createClient();
   const {

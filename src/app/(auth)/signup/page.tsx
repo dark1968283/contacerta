@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { signUp, type AuthActionState } from "../actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import "../login/login-pearl.css";
 
 const initialState: AuthActionState = { error: null };
 
@@ -133,7 +134,7 @@ export default function SignupPage() {
               </div>
             )}
 
-            <SubmitButton>Criar conta</SubmitButton>
+            <SubmitButton className="btn-primary cc-login-pearl">Criar conta</SubmitButton>
           </form>
 
           <p className="mt-8 text-center text-sm text-white/50">

@@ -1,0 +1,9 @@
+/* Same Stardust finish as marketing: no script, no image, no canvas. */
+.cc-login-pearl { position:relative; isolation:isolate; overflow:hidden; min-height:50px; background:#174d30; background-image:linear-gradient(180deg,#2c6945 0%,#174d30 48%,#0e3922 100%); color:#fff; border:1px solid #17482b; box-shadow:inset 0 3px 7px #e8ffe34d,inset 0 -2px 5px #07241480,inset 0 -7px 12px #49bd6833,0 5px 10px -3px #123c2666; transition:transform .2s ease,box-shadow .3s ease,border-color .3s ease; }
+.cc-login-pearl::before,.cc-login-pearl::after { content:""; pointer-events:none; position:absolute; z-index:-1; }
+.cc-login-pearl::before { inset:-90% -14% 41%; border-radius:50%; background:rgba(235,255,237,.17); }
+.cc-login-pearl::after { inset:6% 7% 46%; border-radius:999px; background:linear-gradient(180deg,rgba(244,255,244,.26),rgba(244,255,244,0) 80%); box-shadow:inset 0 6px 7px -7px rgba(247,255,246,.95); }
+@media(hover:hover) and (pointer:fine){.cc-login-pearl:not(:disabled):hover{background-image:linear-gradient(180deg,#377c51,#185132 52%,#0e3922);border-color:#1a6337;transform:translateY(-1px);}}
+.cc-login-pearl:not(:disabled):active{transform:translateY(2px);}
+.cc-login-pearl:focus-visible{outline:3px solid #71d99a;outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){.cc-login-pearl,.cc-login-pearl:hover,.cc-login-pearl:active{transition:none;transform:none;}}

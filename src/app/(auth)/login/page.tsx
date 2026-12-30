@@ -20,6 +20,7 @@ import {
 import { signIn, signInWithGoogle, type AuthActionState } from "../actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { GoogleIcon } from "@/components/ui/GoogleIcon";
+import "./login-pearl.css";
 
 const initialState: AuthActionState = { error: null };
 
@@ -44,7 +45,7 @@ const highlights = [
 export default function LoginPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: { error?: string; reason?: string };
 }) {
   const [state, formAction] = useFormState(signIn, initialState);
   const [showPassword, setShowPassword] = useState(false);
@@ -68,14 +69,7 @@ export default function LoginPage({
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0D1713]/80 via-[#0D1713]/65 to-[#0D1713]/90"
     />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-36 -top-36 h-[30rem] w-[30rem] rounded-full bg-brand/20 blur-[100px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-40 -right-28 h-[34rem] w-[34rem] rounded-full bg-brandGlow/[0.10] blur-[110px]"
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 0% 0%, rgba(34, 199, 102, .16), transparent 58%), radial-gradient(ellipse at 100% 100%, rgba(34, 199, 102, .08), transparent 60%)" }} />
         
 
         <Link href="/login" className="relative flex w-fit items-center gap-3">
@@ -121,17 +115,17 @@ export default function LoginPage({
                 </div>
                 <div>
                   <p className="text-sm font-medium text-white/90">{title}</p>
-                  <p className="mt-1 text-sm text-white/45">{description}</p>
+                  <p className="mt-1 text-sm text-white/65">{description}</p>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Elemento visual decorativo, sem dados reais do utilizador */}
-          <div className="mt-12 max-w-md rounded-2xl border border-white/[0.10] bg-white/[0.045] p-5 shadow-2xl shadow-black/20 backdrop-blur-sm">
+          <div className="mt-12 max-w-md rounded-2xl border border-white/[0.10] bg-white/[0.045] p-5 shadow-xl shadow-black/20">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-white/45">O seu negócio, organizado</p>
+                <p className="text-xs text-white/65">O seu negócio, organizado</p>
                 <p className="mt-1.5 text-sm font-medium text-white/90">
                   Tudo num só lugar
                 </p>
@@ -155,17 +149,17 @@ export default function LoginPage({
           </div>
         </div>
 
-        <p className="relative text-xs text-white/35">
+        <p className="relative text-xs text-white/60">
           Feito para pequenos negócios em Moçambique.
         </p>
       </section>
 
       {/* Área de autenticação */}
-      <section className="relative flex min-h-dvh flex-col justify-center px-5 py-8 sm:px-10 lg:px-12 xl:px-20">
+      <section className="relative flex min-h-dvh flex-col justify-center px-4 py-6 sm:px-10 lg:px-12 xl:px-20">
         <div className="mx-auto w-full max-w-[420px]">
           <Link
             href="/login"
-            className="mb-10 flex w-fit items-center gap-2.5 lg:hidden"
+            className="mb-6 flex w-fit items-center gap-2.5 lg:hidden"
           >
             <Image
               src="/icons/icon-192.png"
@@ -180,17 +174,21 @@ export default function LoginPage({
             </span>
           </Link>
 
-          <div className="mb-8">
+          <div className="mb-5 sm:mb-8">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#71D99A]">
               Bem-vindo de volta
             </p>
-            <h2 className="text-[30px] font-semibold tracking-[-0.035em] text-white sm:text-[34px]">
+            <h2 className="text-[28px] font-semibold tracking-[-0.035em] text-white sm:text-[34px]">
               Entre na sua conta
             </h2>
-            <p className="mt-2 text-sm leading-6 text-white/50">
+            <p className="mt-2 text-sm leading-6 text-white/70">
               Introduza os seus dados para continuar a gerir o seu negócio.
             </p>
           </div>
+
+          {searchParams.reason === "session" && (
+            <div role="status" className="mb-4 rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 text-sm leading-6 text-white/90">A sua sessão terminou. Entre novamente para continuar a gerir o seu negócio.</div>
+          )}
 
           {searchParams.error === "invite" && (
             <div
@@ -212,7 +210,7 @@ export default function LoginPage({
             </div>
           )}
 
-          <div className="mobile-login-card rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4 shadow-[0_16px_48px_rgba(0,0,0,0.12)] transition duration-300 hover:border-white/[0.13] hover:bg-white/[0.035] hover:shadow-[0_20px_55px_rgba(0,0,0,0.2)] active:scale-[0.997] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:hover:border-0 sm:hover:bg-transparent sm:hover:shadow-none sm:active:scale-100">
+          <div className="mobile-login-card rounded-2xl border border-white/[0.10] bg-white/[0.025] p-4 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:hover:border-0 sm:hover:bg-transparent sm:hover:shadow-none sm:active:scale-100">
           <form action={signInWithGoogle}>
             <button
               type="submit"
@@ -220,19 +218,19 @@ export default function LoginPage({
             >
               <GoogleIcon />
               Continuar com Google
-              <ArrowRight className="ml-auto h-4 w-4 text-white/35" aria-hidden="true" />
+              <ArrowRight className="ml-auto h-4 w-4 text-white/60" aria-hidden="true" />
             </button>
           </form>
 
-          <div className="my-7 flex items-center gap-4">
+          <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-white/[0.09]" />
-            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/35">
+            <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/60">
               ou entre com email
             </span>
             <div className="h-px flex-1 bg-white/[0.09]" />
           </div>
 
-          <form action={formAction} className="space-y-5">
+          <form action={formAction} className="space-y-4">
             <div>
               <label
                 htmlFor="email"
@@ -242,7 +240,7 @@ export default function LoginPage({
               </label>
               <div className="group relative">
                 <Mail
-                  className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-white/35 transition-colors group-focus-within:text-[#71D99A]"
+                  className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-white/60 transition-colors group-focus-within:text-[#71D99A]"
                   aria-hidden="true"
                 />
                 <input
@@ -252,7 +250,7 @@ export default function LoginPage({
                   autoComplete="email"
                   required
                   placeholder="voce@exemplo.com"
-                  className="min-h-[51px] w-full rounded-xl border border-white/[0.10] bg-white/[0.035] pl-11 pr-4 text-base text-white outline-none transition duration-200 placeholder:text-white/25 hover:border-white/[0.16] focus:border-[#71D99A]/70 focus:bg-white/[0.055] focus:ring-4 focus:ring-[#71D99A]/[0.08]"
+                  className="min-h-[51px] w-full rounded-xl border border-white/[0.18] bg-white/[0.035] pl-11 pr-4 text-base text-white outline-none transition duration-200 placeholder:text-white/55 hover:border-white/[0.16] focus:border-[#71D99A]/70 focus:bg-white/[0.055] focus:ring-4 focus:ring-[#71D99A]/[0.08]"
                 />
               </div>
             </div>
@@ -269,12 +267,12 @@ export default function LoginPage({
                   href="/esqueci-senha"
                   className="text-[13px] font-medium text-[#71D99A] transition hover:text-[#8FE6B2] hover:underline"
                 >
-                  Esqueceu?
+                  Esqueceu a palavra-passe?
                 </Link>
               </div>
               <div className="group relative">
                 <LockKeyhole
-                  className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-white/35 transition-colors group-focus-within:text-[#71D99A]"
+                  className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-white/60 transition-colors group-focus-within:text-[#71D99A]"
                   aria-hidden="true"
                 />
                 <input
@@ -283,8 +281,8 @@ export default function LoginPage({
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
-                  placeholder="Introduza a sua palavra-passe"
-                  className="min-h-[51px] w-full rounded-xl border border-white/[0.10] bg-white/[0.035] py-3 pl-11 pr-12 text-base text-white outline-none transition duration-200 placeholder:text-white/25 hover:border-white/[0.16] focus:border-[#71D99A]/70 focus:bg-white/[0.055] focus:ring-4 focus:ring-[#71D99A]/[0.08]"
+                  placeholder="A sua palavra-passe"
+                  className="min-h-[51px] w-full rounded-xl border border-white/[0.18] bg-white/[0.035] py-3 pl-11 pr-12 text-base text-white outline-none transition duration-200 placeholder:text-white/55 hover:border-white/[0.16] focus:border-[#71D99A]/70 focus:bg-white/[0.055] focus:ring-4 focus:ring-[#71D99A]/[0.08]"
                 />
                 <button
                   type="button"
@@ -324,21 +322,21 @@ export default function LoginPage({
               </div>
             )}
 
-            <SubmitButton>Entrar na minha conta</SubmitButton>
+            <SubmitButton className="btn-primary cc-login-pearl">Entrar na minha conta</SubmitButton>
           </form>
           </div>
 
-          <div className="mt-7 flex items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-3">
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.025] px-3.5 py-3">
             <ShieldCheck
               className="mt-0.5 h-4 w-4 shrink-0 text-[#71D99A]"
               aria-hidden="true"
             />
-            <p className="text-xs leading-5 text-white/45">
+            <p className="text-xs leading-5 text-white/65">
               Os seus dados de negócio são protegidos e associados à sua conta.
             </p>
           </div>
 
-          <p className="mt-8 text-center text-sm text-white/50">
+          <p className="mt-6 text-center text-sm text-white/70">
             Ainda não tem conta?{" "}
             <Link
               href="/signup"
@@ -348,7 +346,7 @@ export default function LoginPage({
             </Link>
           </p>
 
-          <p className="mt-3 text-center text-sm text-white/50">
+          <p className="mt-3 text-center text-sm text-white/70">
             <Link
               href="/descarregar"
               className="font-semibold text-[#71D99A] transition hover:text-[#A1F0BC]"
@@ -357,7 +355,7 @@ export default function LoginPage({
             </Link>
           </p>
 
-          <p className="mt-8 text-center text-[11px] text-white/25 lg:hidden">
+          <p className="mt-8 text-center text-[11px] text-white/55 lg:hidden">
             O seu negócio. Sob controlo.
           </p>
         </div>

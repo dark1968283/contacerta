@@ -4,7 +4,7 @@ import { signOut } from "../(auth)/actions";
 import { getBusinessContext } from "@/lib/supabase/business";
 import { createClient } from "@/lib/supabase/server";
 import { loadNotices } from "@/lib/notifications";
-import { computeSubscriptionState } from "@/lib/subscription-state";
+import { getSubscriptionState } from "@/lib/supabase/subscription";
 
 export default async function DashboardLayout({
   children,
@@ -17,18 +17,12 @@ export default async function DashboardLayout({
   const [
     { data: isPlatformAdmin },
     { data: { user } },
-    { data: activeSubscriptions },
+    subscription,
     notices,
   ] = await Promise.all([
     supabase.rpc("is_platform_admin"),
     supabase.auth.getUser(),
-    supabase
-      .from("subscriptions")
-      .select("current_period_end, plans(name)")
-      .eq("business_id", businessId)
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(5),
+    getSubscriptionState(businessId),
     loadNotices(),
   ]);
 
@@ -50,9 +44,6 @@ export default async function DashboardLayout({
       : "";
 
   // "active" na base de dados não chega: o período também tem de estar dentro do prazo.
-  const subscription = computeSubscriptionState(
-    activeSubscriptions as unknown as Parameters<typeof computeSubscriptionState>[0],
-  );
   const planName = subscription.planName || "Free";
 
   return (

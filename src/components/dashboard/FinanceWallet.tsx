@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   Eye,
   EyeOff,
@@ -31,7 +30,6 @@ export function FinanceWallet({
   profitNote,
 }: FinanceWalletProps) {
   const [hidden, setHidden] = useState(false);
-  const reduceMotion = useReducedMotion();
 
   const metrics = [
     {
@@ -67,11 +65,8 @@ export function FinanceWallet({
     >
       {/* Cartão físico estilizado à esquerda no desktop */}
       <div className="force-dark w-full min-w-0">
-        <motion.article
-          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.35 }}
-          className="group relative isolate aspect-[1.586/1] w-full overflow-hidden rounded-[5.5%/8.7%] border border-white/[0.16] bg-[#10251C] text-white shadow-[0_24px_55px_-24px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.12)]"
+        <article
+          className="group relative isolate min-h-[174px] w-full overflow-hidden sm:aspect-[1.586/1] rounded-[5.5%/8.7%] border border-white/[0.16] bg-[#10251C] text-white shadow-[0_24px_55px_-24px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.12)]"
         >
           {/* Base verde escura com acabamento mate */}
           <div
@@ -121,13 +116,13 @@ export function FinanceWallet({
 
           {/* Marca de água com o símbolo original do ContaCerta */}
           <img
-            src="/icons/icon-512.png"
+            src="/icons/icon-192.png"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute right-[4%] top-1/2 z-0 h-[72%] w-auto max-w-[52%] -translate-y-1/2 object-contain opacity-[0.07] grayscale mix-blend-screen"
           />
 
-          <div className="relative z-10 flex h-full flex-col justify-between p-[5.5%] sm:p-[6%]">
+          <div className="relative z-10 flex min-h-[174px] flex-col justify-between gap-3 p-[5.5%] sm:h-full sm:p-[6%]">
             {/* Marca */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -143,7 +138,7 @@ export function FinanceWallet({
                   <p className="truncate text-xs font-bold tracking-[0.16em] sm:text-sm">
                     CONTACERTA
                   </p>
-                  <p className="mt-0.5 truncate text-[9px] tracking-wide text-white/55 sm:text-[11px]">
+                  <p className="mt-0.5 truncate text-[10px] tracking-wide text-white/75 sm:text-[11px]">
                     O seu negócio. Sob controlo.
                   </p>
                 </div>
@@ -169,7 +164,7 @@ export function FinanceWallet({
             </div>
 
             {/* Chip com segmentos metálicos */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden items-center gap-2 sm:flex sm:gap-3">
               <div className="relative flex aspect-[1.3/1] w-[12%] max-w-[52px] items-center justify-center overflow-hidden rounded-[5px] border border-[#F0E1A9]/65 bg-gradient-to-br from-[#F0E2AE] via-[#C9B777] to-[#8A7644] shadow-[inset_0_1px_2px_rgba(255,255,255,.65),0_2px_5px_rgba(0,0,0,.15)]">
                 <div
                   aria-hidden="true"
@@ -197,11 +192,11 @@ export function FinanceWallet({
 
             {/* Informação principal */}
             <div className="min-w-0">
-              <p className="text-[9px] font-medium uppercase tracking-[0.16em] text-white/60 sm:text-[11px]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-white/60 sm:text-[11px]">
                 Lucro · {periodLabel}
               </p>
               <div className="mt-1 flex min-w-0 items-center gap-2">
-                <p className="min-w-0 truncate text-[clamp(1.25rem,5.5vw,2.5rem)] font-semibold leading-tight tracking-[-0.045em] tabular-nums sm:text-[clamp(1.8rem,3vw,2.5rem)]">
+                <p className="min-w-0 truncate text-[clamp(1.65rem,6vw,2.5rem)] font-semibold leading-tight tracking-[-0.045em] tabular-nums sm:text-[clamp(1.8rem,3vw,2.5rem)]">
                   {display(hasProfitData ? profit : "—")}
                 </p>
                 {hasProfitData && (
@@ -211,7 +206,7 @@ export function FinanceWallet({
                   />
                 )}
               </div>
-              <p className="mt-1 truncate text-[9px] text-white/50 sm:text-[11px]">
+              <p className="mt-1 text-xs text-white/70 sm:text-[11px]">
                 {hasProfitData
                   ? profitNote ?? "Vendas menos o custo dos produtos"
                   : "Indique o preço de compra para ver o lucro"}
@@ -240,31 +235,31 @@ export function FinanceWallet({
                 "linear-gradient(115deg,transparent 20%,rgba(255,255,255,.07) 44%,transparent 63%)",
             }}
           />
-        </motion.article>
+        </article>
 
       </div>
 
       {/* Indicadores: abaixo no celular, coluna vertical no desktop */}
-      <div className="grid min-w-0 grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/[0.08] bg-dark-surface lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
+      <div className="grid min-w-0 grid-cols-1 divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/[0.08] bg-dark-surface">
         {metrics.map((metric) => (
           <div
             key={metric.label}
-            className="flex min-w-0 items-center gap-2 px-3 py-3.5 sm:px-5 sm:py-4 lg:gap-3 lg:px-5 lg:py-5"
+            className="flex min-w-0 items-center gap-2 px-4 py-3 sm:px-5 sm:py-4 lg:gap-3 lg:px-5 lg:py-5"
           >
             <span
               aria-hidden="true"
               className={`hidden h-8 w-1 shrink-0 rounded-full lg:block ${metric.marker}`}
             />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-dark-muted sm:text-xs">
+            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 lg:block">
+              <p className="text-xs font-medium text-dark-muted">
                 {metric.label}
               </p>
               <p
-                className={`mt-1.5 break-words text-xs font-semibold leading-snug tabular-nums sm:text-base ${metric.color}`}
+                className={`break-words text-right text-lg font-semibold leading-snug tabular-nums lg:mt-1.5 lg:text-left lg:text-xl ${metric.color}`}
               >
                 {display(metric.value)}
               </p>
-              <p className="mt-1 hidden text-xs text-dark-faint lg:block">
+              <p className="col-span-2 mt-0.5 text-[11px] leading-tight text-dark-muted">
                 {metric.description}
               </p>
             </div>

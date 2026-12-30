@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const COOLDOWN_SECONDS = 30;
+const COOLDOWN_SECONDS = 60;
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -15,7 +15,7 @@ export function ResendConfirmationButton({
   variant?: "primary" | "secondary";
 }) {
   const [status, setStatus] = useState<Status>("idle");
-  const [cooldown, setCooldown] = useState(0);
+  const [cooldown, setCooldown] = useState(COOLDOWN_SECONDS);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function ResendConfirmationButton({
   const className =
     variant === "primary"
       ? "btn-primary"
-      : "w-full rounded-xl border border-line py-3.5 text-base font-medium text-ink/70";
+      : "block mx-auto min-h-[44px] px-3 text-xs font-medium text-brandGlow disabled:text-dark-muted";
 
   return (
     <div className="space-y-2">
@@ -55,8 +55,8 @@ export function ResendConfirmationButton({
         {status === "sending"
           ? "A enviar…"
           : cooldown > 0
-          ? `Aguarde ${cooldown}s para reenviar`
-          : "Reenviar email de confirmação"}
+          ? `Reenviar código em ${cooldown}s`
+          : "Reenviar código"}
       </button>
 
       {status === "sent" && (

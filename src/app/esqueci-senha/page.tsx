@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Recuperar palavra-passe · ContaCert
 
 export default function EsqueciSenhaPage({ searchParams }: { searchParams: { expirado?: string } }) {
   return (
-    <AuthCard title="Esqueceu a palavra-passe?" subtitle="Escreva o email da sua conta. Enviamos um link para criar uma nova.">
+    <AuthCard title="Esqueceu a palavra-passe?" subtitle="Escreva o email da sua conta para receber as instruções de recuperação.">
       <ResetForm expired={searchParams.expirado === "1"} />
     </AuthCard>
   );

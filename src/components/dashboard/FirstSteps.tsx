@@ -106,54 +106,21 @@ export function FirstSteps({
         />
       </div>
 
-      <ol className="mt-4 space-y-2">
-        {steps.map((step, index) => {
-          const isNext = step === next;
-          return (
-            <li key={step.title}>
-              <Link
-                href={step.href}
-                aria-disabled={step.done}
-                className={`flex items-center gap-3 rounded-xl border px-3 py-3 transition ${
-                  step.done
-                    ? "pointer-events-none border-transparent opacity-60"
-                    : isNext
-                      ? "border-brandGlow/40 bg-brandGlow/[0.08] hover:bg-brandGlow/[0.12]"
-                      : "border-white/[0.07] bg-white/[0.02] hover:border-white/[0.15]"
-                }`}
-              >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                    step.done
-                      ? "bg-brandGlow text-onglow"
-                      : isNext
-                        ? "border-2 border-brandGlow text-accent"
-                        : "border border-white/20 text-dark-faint"
-                  }`}
-                >
-                  {step.done ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : index + 1}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-sm font-semibold ${step.done ? "text-dark-muted line-through" : "text-dark-text"}`}>
-                    {step.title}
-                  </span>
-                  {!step.done && <span className="block text-xs text-dark-muted">{step.hint}</span>}
-                </span>
-                {!step.done && (
-                  <span
-                    className={`flex shrink-0 items-center gap-0.5 text-sm font-semibold ${
-                      isNext ? "text-accent" : "text-dark-muted"
-                    }`}
-                  >
-                    {step.cta}
-                    <ChevronRight className="h-4 w-4" aria-hidden />
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+      {next && (
+        <Link href={next.href} className="mt-3 flex min-h-[58px] items-center gap-3 rounded-xl border border-brandGlow/35 bg-brandGlow/[0.08] px-3 py-3 transition hover:bg-brandGlow/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brandGlow">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-brandGlow text-sm font-semibold text-accent">{steps.indexOf(next)+1}</span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-dark-text">{next.title}</span><span className="mt-0.5 block text-xs text-dark-muted">{next.hint}</span></span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+        </Link>
+      )}
+      <details className="mt-3 text-sm text-dark-muted">
+        <summary className="cursor-pointer py-1 font-medium">Ver os três passos</summary>
+        <ol className="mt-2 space-y-2">
+          {steps.map((step) => <li key={step.title} className="flex items-center gap-2 py-1">
+            {step.done ? <><Check className="h-4 w-4 shrink-0 text-accent" aria-hidden /><span>{step.title}</span></> : <Link href={step.href} className="underline underline-offset-4">{step.title}</Link>}
+          </li>)}
+        </ol>
+      </details>
     </section>
   );
 }

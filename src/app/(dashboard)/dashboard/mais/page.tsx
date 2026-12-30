@@ -14,6 +14,7 @@ import {
   type NavIcon,
 } from "@/components/icons/NavIcons";
 import { BUSINESS_TIMEZONE } from "@/lib/timezone";
+import { computeSubscriptionState } from "@/lib/subscription-state";
 
 type Row = { href: string; label: string; hint?: string; Icon: NavIcon };
 
@@ -59,7 +60,8 @@ export default async function MaisPage() {
     {
       data: { user },
     },
-    { data: subscriptions },
+    { data: subscriptions, error: subscriptionError },
+    { data: activeSubscriptions, error: activeError },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -68,6 +70,7 @@ export default async function MaisPage() {
       .eq("business_id", businessId)
       .order("created_at", { ascending: false })
       .limit(1),
+    supabase.from("subscriptions").select("status, current_period_end, plans(name)").eq("business_id", businessId).eq("status", "active").order("created_at", { ascending: false }).limit(5),
   ]);
 
   const name =
@@ -75,11 +78,10 @@ export default async function MaisPage() {
     user?.email?.split("@")[0] ||
     "Utilizador";
   const avatar = typeof user?.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : "";
-  const sub = subscriptions?.[0];
-  const planName = (sub?.plans as unknown as { name: string } | null)?.name ?? "Grátis";
-  const renewal = sub?.current_period_end
-    ? new Date(sub.current_period_end).toLocaleDateString("pt-MZ", { day: "numeric", month: "long", timeZone: BUSINESS_TIMEZONE })
-    : null;
+  if (subscriptionError || activeError) throw new Error("Não foi possível verificar o plano.");
+  const plan = computeSubscriptionState([...(subscriptions ?? []), ...(activeSubscriptions ?? [])] as unknown as Parameters<typeof computeSubscriptionState>[0]);
+  const planName = plan.planName ?? "Sem plano activo";
+  const renewal = plan.periodEnd ? new Date(plan.periodEnd).toLocaleDateString("pt-MZ", { day: "numeric", month: "long", timeZone: BUSINESS_TIMEZONE }) : null;
   const isAdmin = role === "admin";
 
   return (
@@ -112,9 +114,9 @@ export default async function MaisPage() {
                 className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white/[0.04] px-4 py-3 transition hover:bg-white/[0.07]"
               >
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold">Plano {planName}</span>
+                  <span className="block text-sm font-semibold">{plan.kind === "none" ? "Sem plano activo" : "Plano " + planName}</span>
                   <span className="block text-xs text-dark-muted">
-                    {sub?.status === "active" && renewal ? `Renova a ${renewal}` : "Ver detalhes do plano"}
+                    {plan.kind === "expired" ? "Plano expirado · Renovar" : (plan.kind === "active" || plan.kind === "expiring") && renewal ? "Renova a " + renewal : "Ver detalhes do plano"}
                   </span>
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-dark-faint" aria-hidden />
