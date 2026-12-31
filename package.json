@@ -9,7 +9,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test:epay": "tsx --test tests/epay/epay-core.test.ts tests/epay/epay-settlement.test.ts tests/epay/migration-0026.test.ts tests/epay/webhook-route.test.ts tests/epay/creation-and-manual.test.ts",
-    "test:epay:sandbox": "tsx tests/epay/sandbox-live.ts"
+    "test:epay:sandbox": "tsx tests/epay/sandbox-live.ts",
+    "test:retention": "tsx --test tests/retention/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.6",

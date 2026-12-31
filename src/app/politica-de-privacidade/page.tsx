@@ -132,6 +132,15 @@ const sections = [
     ),
   },
   {
+    title: "5B. Email de boas-vindas opcional",
+    body: (
+      <>
+        <p>Se aceitares nas Configurações, enviamos uma mensagem de boas-vindas com orientações para começares a utilizar o ContaCerta. O envio é feito através do Resend, utilizando o teu endereço de email confirmado. Guardamos a tua opção e um registo do envio para evitar duplicados.</p>
+        <p>Podes retirar a autorização nas Configurações ou através do link no próprio email, sem afectar os emails de segurança e confirmação de conta. Não enviamos lembretes de reactivação nesta opção.</p>
+      </>
+    ),
+  },
+  {
     title: "6. Dados dos clientes do teu negócio",
     body: (
       <>

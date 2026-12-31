@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { pushConfigured, sendPushTick } from "@/lib/push/webpush";
+import { runScheduledRetention } from "@/lib/retention-cron";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,13 +17,20 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  const retention = runScheduledRetention().catch(() => ({ mode: "unavailable" }));
+  const push = await runPush().catch(()=>({body:{error:"push unavailable"},status:500}));
+  const result = await retention;
+  return NextResponse.json(result.mode === "off" ? push.body : {...push.body,retention:result}, {status:push.status});
+}
+
+async function runPush() {
   if (!pushConfigured()) {
-    return NextResponse.json({ error: "push not configured" }, { status: 503 });
+    return {body:{error:"push not configured"},status:503};
   }
 
   const admin = createAdminClient() as unknown as SupabaseClient;
   const { data: subs, error } = await admin.from("push_subscriptions").select("id, endpoint").limit(5000);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return {body:{error:error.message},status:500};
 
   let ok = 0;
   let gone = 0;
@@ -39,5 +47,5 @@ export async function GET(request: NextRequest) {
     gone += goneIds.length;
   }
 
-  return NextResponse.json({ total: list.length, ok, gone });
+  return {body:{total:list.length,ok,gone},status:200};
 }
