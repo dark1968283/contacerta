@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 
-const migration=readFileSync("supabase/migrations/20261230124833_retention_email_opt_in.sql","utf8");
+const migration=readFileSync("supabase/migrations/20261231125724_retention_email_opt_in.sql","utf8");
 async function setup() {
   const db=new PGlite();
   await db.exec("create role anon; create role authenticated; create role service_role; create schema auth;"+
