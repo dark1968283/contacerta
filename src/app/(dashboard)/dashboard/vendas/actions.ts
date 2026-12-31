@@ -1,5 +1,6 @@
 "use server";
 
+import { captureConsentedProductEvent } from "@/lib/consented-analytics";
 import { revalidatePath } from "next/cache";
 import { getBusinessContext } from "@/lib/supabase/business";
 import { createClient } from "@/lib/supabase/server";
@@ -73,8 +74,10 @@ export async function createSale(
   revalidatePath("/dashboard/clientes");
   revalidatePath("/dashboard/dividas");
 
-  const row = data as unknown as { id: string; total_amount: number | string; created_at: string } | null;
+  const row = data as unknown as { id: string; total_amount: number | string; created_at: string; created_by?: string } | null;
 
+  // Use the actor saved on the durable sale, never the actor retrying the request.
+  if (row?.id && row.created_at && row.created_by) await captureConsentedProductEvent({event:"sale_completed",userId:row.created_by,businessId,entityId:row.id,occurredAt:row.created_at,source:"online"});
   return {
     error: null,
     sale: row
@@ -224,7 +227,8 @@ export async function syncOfflineSale(payload: OfflineSalePayload): Promise<Sync
   revalidatePath("/dashboard/produtos");
   revalidatePath("/dashboard/dividas");
 
-  const row = result.data as { id?: string } | null;
+  const row = result.data as { id?: string;created_at?:string;created_by?:string } | null;
+  if (row?.id && row.created_at && row.created_by) await captureConsentedProductEvent({event:"sale_completed",userId:row.created_by,businessId,entityId:row.id,occurredAt:row.created_at,source:"offline_sync"});
   return { ok: true, saleId: row?.id ?? null };
 }
 

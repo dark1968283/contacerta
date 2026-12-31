@@ -1,5 +1,6 @@
 "use server";
 
+import { captureConsentedProductEvent } from "@/lib/consented-analytics";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -19,7 +20,7 @@ export async function createProduct(
   _prevState: ProductActionState,
   formData: FormData
 ): Promise<ProductActionState> {
-  const { businessId } = await getBusinessContext();
+  const { businessId, userId } = await getBusinessContext();
   const supabase = createClient();
 
   const name = String(formData.get("name") ?? "").trim();
@@ -51,6 +52,7 @@ export async function createProduct(
   }
 
   revalidatePath("/dashboard/produtos");
+  if (data?.id) await captureConsentedProductEvent({event:"product_created",userId,businessId,entityId:data.id});
   redirect(`/dashboard/produtos/${data.id}`);
 }
 

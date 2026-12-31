@@ -1,5 +1,6 @@
 "use server";
 
+import { captureConsentedProductEvent } from "@/lib/consented-analytics";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { AuthActionState } from "../(auth)/actions";
@@ -18,7 +19,7 @@ export async function createBusiness(
 
   // Toda a lógica (criar business + associar admin) corre atomicamente
   // dentro da função Postgres — nunca dois inserts separados aqui.
-  const { error } = await supabase.rpc("create_business_with_admin", {
+  const { data, error } = await supabase.rpc("create_business_with_admin", {
     p_name: name,
   });
 
@@ -26,5 +27,8 @@ export async function createBusiness(
     return { error: "Não foi possível criar o negócio. Tente novamente." };
   }
 
+  if (data?.id && data.owner_id) await captureConsentedProductEvent({
+    event:"business_created",userId:data.owner_id,businessId:data.id,entityId:data.id,
+  });
   redirect("/dashboard");
 }

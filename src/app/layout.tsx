@@ -4,6 +4,8 @@ import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import IntroBootScript from "@/components/intro/IntroBootScript";
 import ContaCertaSplash from "@/components/intro/ContaCertaSplash";
 import { THEME_BOOT_SCRIPT } from "@/lib/theme";
+import { analyticsEnabled } from "@/lib/analytics-preferences";
+import AnalyticsConsent from "@/components/analytics/AnalyticsConsent";
 
 export const metadata: Metadata = {
   title: "ContaCerta — O seu negócio. Sob controlo.",
@@ -48,6 +50,7 @@ export default function RootLayout({
         {children}
 
         <ServiceWorkerRegister />
+        {analyticsEnabled() && <AnalyticsConsent />}
       </body>
     </html>
   );

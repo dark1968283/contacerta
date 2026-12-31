@@ -121,6 +121,17 @@ const sections = [
     ),
   },
   {
+    title: "5A. Análise de utilização opcional",
+    body: (
+      <>
+        <p>Com a tua autorização, utilizamos PostHog na região europeia para medir visitas às páginas públicas e etapas de utilização da aplicação, como a configuração inicial, a abertura do painel, a criação de um produto ou o registo concluído de uma venda.</p>
+        <p>A análise usa identificadores aleatórios ou pseudonimizados. Não enviamos nomes, emails, telefones, valores de vendas, dados de clientes, palavras-passe, nem endereços completos com parâmetros. Não gravamos sessões, não recolhemos o conteúdo dos formulários e desactivamos a localização por IP.</p>
+        <p>A escolha é opcional, não condiciona o acesso ao serviço, e é guardada neste navegador por até 180 dias. Podes alterar ou retirar a autorização nesta página, sem afectar o funcionamento da conta. A retirada interrompe novas recolhas; para pedidos de acesso ou eliminação de dados já recolhidos, usa o contacto abaixo.</p>
+        <p>Consulta também a <a href="https://posthog.com/privacy" target="_blank" rel="noreferrer">política de privacidade do PostHog</a>.</p>
+      </>
+    ),
+  },
+  {
     title: "6. Dados dos clientes do teu negócio",
     body: (
       <>
@@ -216,7 +227,7 @@ export default function PrivacyPolicyPage() {
           Política de Privacidade
         </h1>
         <p className="mt-4 text-sm text-muted">
-          Última actualização: 19 de Outubro de 2026
+          Última actualização: 31 de Dezembro de 2026
         </p>
         <p className="mt-6 text-base leading-7 text-muted">
           Esta política explica como o ContaCerta trata informações pessoais e
