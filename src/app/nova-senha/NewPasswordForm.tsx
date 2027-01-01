@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { setNewPassword, type NewPasswordState } from "@/app/(auth)/actions";
 import { buttonClass, inputClass } from "@/components/auth/AuthCard";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth-security";
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -28,7 +29,7 @@ export function NewPasswordForm() {
           type={type}
           autoComplete="new-password"
           required
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           placeholder="Nova palavra-passe"
           aria-label="Nova palavra-passe"
           className={`${inputClass} pr-12`}
@@ -47,12 +48,12 @@ export function NewPasswordForm() {
         type={type}
         autoComplete="new-password"
         required
-        minLength={6}
+        minLength={MIN_PASSWORD_LENGTH}
         placeholder="Escreva outra vez"
         aria-label="Confirmar palavra-passe"
         className={inputClass}
       />
-      <p className="text-xs text-dark-faint">Pelo menos 6 letras ou números.</p>
+      <p className="text-xs text-dark-faint">Pelo menos 8 caracteres.</p>
       {state.error && <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{state.error}</p>}
       <div className="pt-1">
         <Submit />

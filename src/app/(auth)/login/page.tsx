@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { signIn, signInWithGoogle, type AuthActionState } from "../actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { CaptchaChallenge } from "@/components/auth/CaptchaChallenge";
 import { GoogleIcon } from "@/components/ui/GoogleIcon";
 import "./login-pearl.css";
 
@@ -322,6 +323,7 @@ export default function LoginPage({
               </div>
             )}
 
+            <CaptchaChallenge resetSignal={state} />
             <SubmitButton className="btn-primary cc-login-pearl">Entrar na minha conta</SubmitButton>
           </form>
           </div>

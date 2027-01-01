@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSiteURL } from "@/lib/site-url";
 import { verifyEmailOtp, type OtpState } from "@/lib/auth-otp";
 import { postAuthPath } from "@/lib/supabase/post-auth";
+import { captchaInput, isCaptchaError, CAPTCHA_ERROR, MIN_PASSWORD_LENGTH, PASSWORD_ERROR } from "@/lib/auth-security";
 
 export type AuthActionState = {
   error: string | null;
@@ -23,21 +24,25 @@ export async function signUp(
   if (!name || !email || !password) {
     return { error: "Preencha nome, email e palavra-passe." };
   }
-  if (password.length < 6) {
-    return { error: "A palavra-passe deve ter pelo menos 6 caracteres." };
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return { error: PASSWORD_ERROR };
   }
 
   const supabase = createClient();
+  const captcha = captchaInput(formData);
+  if (!captcha.ok) return { error: captcha.error };
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       data: { name },
+      captchaToken: captcha.token,
       emailRedirectTo: `${getSiteURL()}/auth/callback`,
     },
   });
 
   if (error) {
+    if (isCaptchaError(error)) return { error: CAPTCHA_ERROR };
     return { error: traduzErroAuth(error.message) };
   }
 
@@ -56,9 +61,12 @@ export async function signIn(
   }
 
   const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const captcha = captchaInput(formData);
+  if (!captcha.ok) return { error: captcha.error };
+  const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: captcha.token } });
 
   if (error) {
+    if (isCaptchaError(error)) return { error: CAPTCHA_ERROR };
     if (error.message.includes("Email not confirmed")) {
       return {
         error:
@@ -116,11 +124,15 @@ export async function requestPasswordReset(_prev: ResetState, formData: FormData
   }
 
   const supabase = createClient();
+  const captcha = captchaInput(formData);
+  if (!captcha.ok) return { error: captcha.error };
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    captchaToken: captcha.token,
     redirectTo: `${getSiteURL()}/auth/callback?next=/nova-senha`,
   });
 
   // Por segurança, não dizemos se o email existe ou não.
+  if (error && isCaptchaError(error)) return { error: CAPTCHA_ERROR };
   if (error && /rate|too many|seconds/i.test(error.message)) {
     return { error: "Já pedimos um email há pouco. Espere um minuto e tente de novo." };
   }
@@ -134,7 +146,7 @@ export type NewPasswordState = { error: string | null };
 export async function setNewPassword(_prev: NewPasswordState, formData: FormData): Promise<NewPasswordState> {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 6) return { error: "A palavra-passe deve ter pelo menos 6 caracteres." };
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: PASSWORD_ERROR };
   if (password !== confirm) return { error: "As duas palavras-passe não são iguais." };
 
   const supabase = createClient();
@@ -143,6 +155,7 @@ export async function setNewPassword(_prev: NewPasswordState, formData: FormData
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
+    if (isCaptchaError(error)) return { error: CAPTCHA_ERROR };
     if (/different from the old|same/i.test(error.message)) {
       return { error: "Escolha uma palavra-passe diferente da antiga." };
     }

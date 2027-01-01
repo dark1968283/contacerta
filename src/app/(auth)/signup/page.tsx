@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { signUp, type AuthActionState } from "../actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
+import { CaptchaChallenge } from "@/components/auth/CaptchaChallenge";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth-security";
 import "../login/login-pearl.css";
 
 const initialState: AuthActionState = { error: null };
@@ -123,7 +125,7 @@ export default function SignupPage() {
               <label htmlFor="password" className="mb-2 block text-[13px] font-medium text-white/75">Palavra-passe</label>
               <div className="group relative">
                 <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-[17px] w-[17px] -translate-y-1/2 text-white/35 transition-colors group-focus-within:text-[#71D99A]" aria-hidden="true" />
-                <input id="password" name="password" type="password" autoComplete="new-password" required minLength={6} placeholder="Mínimo de 6 caracteres"
+                <input id="password" name="password" type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} placeholder="Mínimo de 8 caracteres"
                   className="min-h-[51px] w-full rounded-xl border border-white/[0.10] bg-white/[0.035] pl-11 pr-4 text-base text-white outline-none transition placeholder:text-white/25 hover:border-white/[0.16] focus:border-[#71D99A]/70 focus:bg-white/[0.055] focus:ring-4 focus:ring-[#71D99A]/[0.08]" />
               </div>
             </div>
@@ -134,6 +136,7 @@ export default function SignupPage() {
               </div>
             )}
 
+            <CaptchaChallenge resetSignal={state} />
             <SubmitButton className="btn-primary cc-login-pearl">Criar conta</SubmitButton>
           </form>
 

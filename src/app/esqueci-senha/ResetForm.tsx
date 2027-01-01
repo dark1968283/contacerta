@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import { requestPasswordReset, verifyRecoveryCode, type ResetState } from "@/app/(auth)/actions";
 import { buttonClass, inputClass } from "@/components/auth/AuthCard";
 import { OtpCodeForm } from "@/components/auth/OtpCodeForm";
+import { CaptchaChallenge } from "@/components/auth/CaptchaChallenge";
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -51,6 +52,7 @@ export function ResetForm({ expired }: { expired: boolean }) {
         className={inputClass}
       />
       {state.error && <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm text-danger">{state.error}</p>}
+      <CaptchaChallenge resetSignal={state} />
       <Submit />
       <Link href="/login" className="block text-center text-sm font-medium text-dark-muted hover:text-dark-text">
         Lembrei-me, voltar

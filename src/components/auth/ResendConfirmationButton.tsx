@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { CaptchaChallenge } from "@/components/auth/CaptchaChallenge";
+import { CAPTCHA_SITE_KEY, CAPTCHA_ERROR, isCaptchaError } from "@/lib/auth-security";
 
 const COOLDOWN_SECONDS = 60;
 
@@ -16,6 +18,8 @@ export function ResendConfirmationButton({
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [cooldown, setCooldown] = useState(COOLDOWN_SECONDS);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,16 +30,19 @@ export function ResendConfirmationButton({
 
   async function handleResend() {
     if (cooldown > 0 || status === "sending") return;
+    if (CAPTCHA_SITE_KEY && !captchaToken) { setErrorMessage(CAPTCHA_ERROR); setStatus("error"); return; }
 
     setStatus("sending");
     setErrorMessage(null);
 
     const supabase = createClient();
-    const { error } = await supabase.auth.resend({ type: "signup", email });
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { captchaToken: captchaToken || undefined } }).catch(() => ({ error: { message: "network" } }));
+    setAttempt(n => n + 1);
+    setCaptchaToken("");
 
     if (error) {
       setStatus("error");
-      setErrorMessage("Não foi possível reenviar o email. Tente novamente dentro de alguns minutos.");
+      setErrorMessage(isCaptchaError(error) ? CAPTCHA_ERROR : "Não foi possível reenviar o email. Tente novamente dentro de alguns minutos.");
       return;
     }
 
@@ -43,7 +50,7 @@ export function ResendConfirmationButton({
     setCooldown(COOLDOWN_SECONDS);
   }
 
-  const disabled = status === "sending" || cooldown > 0;
+  const disabled = status === "sending" || cooldown > 0 || (!!CAPTCHA_SITE_KEY && !captchaToken);
   const className =
     variant === "primary"
       ? "btn-primary"
@@ -51,6 +58,7 @@ export function ResendConfirmationButton({
 
   return (
     <div className="space-y-2">
+      {cooldown <= 0 && <CaptchaChallenge resetSignal={attempt} onToken={setCaptchaToken} />}
       <button type="button" onClick={handleResend} disabled={disabled} className={className}>
         {status === "sending"
           ? "A enviar…"
