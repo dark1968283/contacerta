@@ -5,6 +5,9 @@ import { getBusinessContext } from "@/lib/supabase/business";
 import { createClient } from "@/lib/supabase/server";
 import { loadNotices } from "@/lib/notifications";
 import { getSubscriptionState } from "@/lib/supabase/subscription";
+import { reactivationConsentEnabled } from "@/lib/reactivation-consent";
+import { getReactivationPreference } from "./dashboard/configuracoes/reactivation-actions";
+import { ReactivationActivity } from "@/components/retention/ReactivationActivity";
 
 export default async function DashboardLayout({
   children,
@@ -19,11 +22,13 @@ export default async function DashboardLayout({
     { data: { user } },
     subscription,
     notices,
+    reactivationPreference,
   ] = await Promise.all([
     supabase.rpc("is_platform_admin"),
     supabase.auth.getUser(),
     getSubscriptionState(businessId),
     loadNotices(),
+    reactivationConsentEnabled() ? getReactivationPreference() : Promise.resolve(null),
   ]);
 
   // O sino conta só os alertas urgentes e de atenção (não os informativos).
@@ -68,6 +73,7 @@ export default async function DashboardLayout({
         </form>
       }
     >
+      {reactivationPreference?.enabled && reactivationPreference.valid && reactivationPreference.canEnable && <ReactivationActivity />}
       {children}
     </AppShell>
   );

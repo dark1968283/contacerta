@@ -7,15 +7,18 @@ import { BusinessDetailsForm } from "./BusinessDetailsForm";
 import { PushToggle } from "@/components/pwa/PushToggle";
 import { RetentionPreference } from "@/components/retention/RetentionPreference";
 import { getRetentionPreference } from "./retention-actions";
+import { ReactivationPreference } from "@/components/retention/ReactivationPreference";
+import { getReactivationPreference } from "./reactivation-actions";
 
 export default async function ConfiguracoesPage() {
   const supabase = createClient();
   const { businessId, role } = await getBusinessContext();
-  const [{ data: { user } }, { data: business }, retentionPreference] = await Promise.all([
+  const [{ data: { user } }, { data: business }, retentionPreference, reactivationPreference] = await Promise.all([
     supabase.auth.getUser(),
     // "*" para não falhar antes da migração 0021 (colunas nuit/phone/address).
     supabase.from("businesses").select("*").eq("id", businessId).maybeSingle(),
     role === "admin" ? getRetentionPreference() : Promise.resolve(null),
+    getReactivationPreference(),
   ]);
   const biz = (business ?? {}) as { name?: string; nuit?: string | null; phone?: string | null; address?: string | null };
 
@@ -62,6 +65,7 @@ export default async function ConfiguracoesPage() {
       </div>
 
       {retentionPreference !== null && <RetentionPreference initial={retentionPreference} />}
+      {reactivationPreference !== null && <ReactivationPreference initial={reactivationPreference.enabled} initialValid={reactivationPreference.valid} canEnable={reactivationPreference.canEnable} />}
 
       {role === "admin" && (
         <BusinessDetailsForm

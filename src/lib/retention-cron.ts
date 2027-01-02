@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { retentionMode,runRetention,resendRetentionProvider,type Candidate,type Claim,type RetentionDb,type RetentionKind } from "@/lib/retention-email";
 
-export async function runScheduledRetention() {
+export async function runScheduledRetention(deadline = Date.now()+35_000) {
   const mode=retentionMode();
   if (mode==="off") return {mode};
   const admin=createAdminClient() as unknown as SupabaseClient;
@@ -31,5 +31,5 @@ export async function runScheduledRetention() {
   };
   const key=process.env.RESEND_API_KEY,from=process.env.RETENTION_EMAIL_FROM;
   const provider=mode==="live" && key && from ? resendRetentionProvider(key,from) : undefined;
-  return runRetention(mode,db,provider,["welcome"]);
+  return runRetention(mode,db,provider,["welcome"],deadline);
 }

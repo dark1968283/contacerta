@@ -41,7 +41,7 @@ export function retentionMessage(kind: RetentionKind, token: string) {
   if (!validToken(token)) throw new Error("invalid token");
   const c = COPY[kind];
   const dashboard = BRAND + "/dashboard";
-  const unsubscribe = BRAND + "/email-preferencias?token=" + token;
+  const unsubscribe = BRAND + (kind === "welcome" ? "/email-preferencias?token=" : "/email-preferencias-reactivacao?token=") + token;
   const reason = kind === "welcome" ? "Recebeste este email porque aceitaste receber as boas-vindas." : "Recebeste este email porque aceitaste receber dicas e lembretes.";
   const text = [c.title, c.body, c.cta + ": " + dashboard, "O seu negócio. Sob controlo.", "" + reason + " Para deixar de receber: " + unsubscribe].join("\n\n");
   const html = '<!doctype html><html lang="pt"><body style="margin:0;background:#F2F5F2;color:#17231C;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:30px 14px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#fff;border:1px solid #DDE5DD;border-radius:24px"><tr><td style="padding:28px 24px"><table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="padding-right:10px"><img src="' + BRAND + '/icons/icon-192.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:12px"></td><td style="font-size:21px;font-weight:700">ContaCerta</td></tr></table><p style="margin:24px 0 10px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:#1F6944">O teu negócio</p><h1 style="font-size:27px;line-height:1.2;margin:0 0 14px">' + c.title + '</h1><p style="font-size:15px;line-height:1.65;color:#4C5C51;margin:0 0 22px">' + c.body + '</p><a href="' + dashboard + '" style="display:inline-block;border-radius:12px;background:#166534;color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 20px">' + c.cta + '</a><p style="font-size:12px;line-height:1.6;color:#5A665D;margin:26px 0 0">' + reason + ' <a href="' + unsubscribe + '" style="color:#18613B;text-decoration:underline">Deixar de receber</a>.</p></td></tr><tr><td style="border-top:1px solid #E4EAE4;padding:18px 24px;font-size:12px;font-weight:700;color:#283F31">ContaCerta · O seu negócio. Sob controlo.</td></tr></table></td></tr></table></body></html>';
@@ -70,7 +70,7 @@ function validCandidate(c: Candidate) {
     && /^[^@\s,<>]+@[^@\s,<>]+\.[^@\s,<>]+$/.test(c.email);
 }
 
-export async function runRetention(mode: RetentionMode, db: RetentionDb, provider?: RetentionProvider, allowedKinds: readonly RetentionKind[] = RETENTION_KINDS) {
+export async function runRetention(mode: RetentionMode, db: RetentionDb, provider?: RetentionProvider, allowedKinds: readonly RetentionKind[] = RETENTION_KINDS, deadline = Date.now()+35_000) {
   const summary = { mode, eligible: {welcome:0,inactive_7:0,inactive_21:0}, accepted:0, skipped:0, unresolved:0, blocked:false };
   if (mode === "off") return summary;
   const candidates = (await db.due()).filter(c => validCandidate(c) && allowedKinds.includes(c.kind)).slice(0,50);
@@ -78,7 +78,6 @@ export async function runRetention(mode: RetentionMode, db: RetentionDb, provide
   if (mode === "dry-run") return summary;
   if (!provider) { summary.blocked=true; return summary; }
   let claimed = 0;
-  const deadline = Date.now()+35_000;
   for (const candidate of candidates.slice(0,10)) {
     if (Date.now()>=deadline) { summary.blocked=true; break; }
     if (claimed >= 5) break;
@@ -94,7 +93,7 @@ export async function runRetention(mode: RetentionMode, db: RetentionDb, provide
     claimed++;
     if (!UUID.test(claim.id) || claim.email !== candidate.email) { summary.unresolved++; summary.blocked=true; break; }
     let result: SendResult;
-    try { result = await provider.send(claim, candidate.kind, token); }
+    try { result = Date.now()>=deadline ? {status:"failed",stop:true} : await provider.send(claim, candidate.kind, token); }
     catch { result = {status:"unknown",stop:true}; }
     try { await db.finish(claim.id,result); }
     catch { summary.unresolved++; summary.blocked=true; break; }

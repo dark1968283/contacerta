@@ -141,6 +141,16 @@ const sections = [
     ),
   },
   {
+    title: "5C. Dicas e lembretes opcionais",
+    body: (
+      <>
+        <p>Esta opção é independente das boas-vindas e está desligada por defeito. Se aceitares nas Configurações, podemos enviar até dois emails por ciclo de inactividade, após 7 e 21 dias. Para evitar lembretes inoportunos, consideramos a actividade já registada no negócio, o último início de sessão e, apenas enquanto aceitares, uma indicação da última utilização visível da aplicação. Esta indicação guarda apenas a data, no máximo a cada 30 minutos, sem registar as páginas visitadas ou conteúdos.</p>
+        <p>Guardamos o consentimento, versão, data e uma referência protegida ao email verificado. O Resend recebe o endereço necessário ao envio, não os valores financeiros ou dados dos clientes. Conservamos um registo mínimo de consentimento e tentativa para respeitar a tua escolha e impedir duplicados.</p>
+        <p>Podes retirar esta autorização nas Configurações ou no link de cada lembrete. Param novos lembretes e a indicação de actividade, sem afectar as boas-vindas, os códigos de segurança, a confirmação de conta ou o acesso ao ContaCerta.</p>
+      </>
+    ),
+  },
+  {
     title: "6. Dados dos clientes do teu negócio",
     body: (
       <>

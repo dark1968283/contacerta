@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { pushConfigured, sendPushTick } from "@/lib/push/webpush";
 import { runScheduledRetention } from "@/lib/retention-cron";
+import { runScheduledReactivation } from "@/lib/reactivation-cron";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,10 +18,17 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const retention = runScheduledRetention().catch(() => ({ mode: "unavailable" }));
+  const deadline=Date.now()+35_000;
+  const retention = (async()=>{
+    const welcome=await runScheduledRetention(deadline).catch(()=>({mode:"unavailable"}));
+    const welcomeSafe=welcome.mode!=="unavailable" && !("blocked" in welcome && welcome.blocked);
+    const reactivation=await runScheduledReactivation(deadline,welcomeSafe).catch(()=>({mode:"unavailable"}));
+    return {welcome,reactivation};
+  })();
   const push = await runPush().catch(()=>({body:{error:"push unavailable"},status:500}));
   const result = await retention;
-  return NextResponse.json(result.mode === "off" ? push.body : {...push.body,retention:result}, {status:push.status});
+  const body={...push.body,...(result.welcome.mode==="off"?{}:{retention:result.welcome}),...(result.reactivation.mode==="off"?{}:{reactivation:result.reactivation})};
+  return NextResponse.json(body,{status:push.status});
 }
 
 async function runPush() {
