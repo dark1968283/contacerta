@@ -1,37 +1,57 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef, useState } from "react";
-import { CAPTCHA_SITE_KEY } from "@/lib/auth-security";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CAPTCHA_MODE, CAPTCHA_SITE_KEY, CAPTCHA_WIDGET_ENABLED, CAPTCHA_REQUIRED, CAPTCHA_CONFIG_ERROR } from "@/lib/auth-security";
 
 type Turnstile = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
   reset: (id: string) => void;
   remove: (id: string) => void;
 };
+const LOAD_TIMEOUT_MS = 12_000;
+// Turnstile tokens are single-use and valid for at most five minutes.
+const TOKEN_LIFETIME_MS = 290_000;
 function provider() {
   return (window as Window & { turnstile?: Turnstile }).turnstile;
 }
 
-export function CaptchaChallenge({
-  resetSignal,
-  onToken,
-}: {
-  resetSignal: unknown;
-  onToken?: (token: string) => void;
-}) {
+export function CaptchaChallenge({ resetSignal, onToken }: { resetSignal: unknown; onToken?: (token: string) => void; }) {
   const root = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const lastReset = useRef(resetSignal);
+  const callback = useRef(onToken);
+  const expiration = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [ready, setReady] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [token, setToken] = useState("");
   const [failed, setFailed] = useState(false);
+  useEffect(() => { callback.current = onToken; }, [onToken]);
+
+  const clearToken = useCallback(() => {
+    if (expiration.current) clearTimeout(expiration.current);
+    expiration.current = null;
+    setToken("");
+    callback.current?.("");
+  }, []);
+  const fail = useCallback(() => {
+    clearToken();
+    setFailed(true);
+  }, [clearToken]);
+
   useEffect(() => {
-    if (!CAPTCHA_SITE_KEY || !ready || !root.current) return;
+    if (!CAPTCHA_WIDGET_ENABLED || ready || failed) return;
+    const timer = setTimeout(fail, LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [ready, failed, fail]);
+
+  useEffect(() => {
+    if (!CAPTCHA_WIDGET_ENABLED || !ready || !root.current) return;
     const api = provider();
-    if (!api) { setFailed(true); return; }
-    const update = (value: string) => { setToken(value); onToken?.(value); };
+    if (!api) { fail(); return; }
+    let alive = true;
     let id: string;
+    const invalidate = () => { if (alive) fail(); };
     try {
       id = api.render(root.current, {
         sitekey: CAPTCHA_SITE_KEY,
@@ -39,46 +59,73 @@ export function CaptchaChallenge({
         size: "flexible",
         language: "pt",
         "response-field": false,
-        callback: (value: string) => { setFailed(false); update(value); },
-        "expired-callback": () => { update(""); setFailed(true); },
-        "error-callback": () => { update(""); setFailed(true); },
+        callback: (value: string) => {
+          if (!alive) return;
+          clearToken();
+          if (typeof value !== "string" || !value.trim() || value.length > 2048) { fail(); return; }
+          setFailed(false);
+          setToken(value);
+          callback.current?.(value);
+          expiration.current = setTimeout(invalidate, TOKEN_LIFETIME_MS);
+        },
+        "expired-callback": invalidate,
+        "error-callback": invalidate,
+        "timeout-callback": invalidate,
+        "unsupported-callback": invalidate,
       });
-    } catch { setFailed(true); return; }
+    } catch { fail(); return; }
     widget.current = id;
-    return () => { widget.current = null; api.remove(id); };
-  }, [ready, onToken]);
+    window.addEventListener("offline", invalidate);
+    return () => {
+      alive = false;
+      if (expiration.current) clearTimeout(expiration.current);
+      expiration.current = null;
+      widget.current = null;
+      window.removeEventListener("offline", invalidate);
+      callback.current?.("");
+      try { api.remove(id); } catch { /* Widget failure must not crash the form. */ }
+    };
+  }, [ready, retry, clearToken, fail]);
 
-  function reset() {
-    setToken("");
-    onToken?.("");
-    setFailed(false);
+  const reset = useCallback(() => {
+    clearToken();
     if (widget.current !== null) {
-      try { provider()?.reset(widget.current); } catch { setFailed(true); }
+      try {
+        const api = provider();
+        if (!api) { fail(); return; }
+        setFailed(false);
+        api.reset(widget.current);
+      } catch { fail(); }
+    } else if (provider()) {
+      setFailed(false);
+      setReady(true);
+      setRetry(n => n + 1);
     } else {
-      setFailed(true);
+      fail();
     }
-  }
+  }, [clearToken, fail]);
 
   useEffect(() => {
     if (lastReset.current === resetSignal) return;
     lastReset.current = resetSignal;
-    reset();
-    // Reset the one-use token whenever the server returns a submission outcome.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resetSignal]);
+    if (CAPTCHA_WIDGET_ENABLED) reset();
+  }, [resetSignal, reset]);
 
-  if (!CAPTCHA_SITE_KEY) return null;
+  if (!CAPTCHA_WIDGET_ENABLED) {
+    return CAPTCHA_REQUIRED ? <p role="alert" className="error-text">{CAPTCHA_CONFIG_ERROR}</p> : null;
+  }
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-captcha-mode={CAPTCHA_MODE}>
       <Script id="contacerta-turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setFailed(true)} />
+        strategy="afterInteractive" onReady={() => { setFailed(false); setReady(true); }} onError={fail} />
       <div ref={root} className="w-full min-w-0" />
       <input type="hidden" name="captchaToken" value={token} />
+      {CAPTCHA_MODE === "observe" && <p role="status" className="text-xs text-dark-muted">Verificação de segurança em teste. Nesta fase pode tentar continuar mesmo que não carregue.</p>}
       {failed && <p role="alert" className="text-sm text-dark-muted">
-        Não foi possível confirmar a verificação.{" "}
-        <button type="button" className="underline" onClick={() => widget.current !== null ? reset() : window.location.reload()}>Tentar novamente</button>
+        {CAPTCHA_REQUIRED ? "Não foi possível confirmar a verificação. É necessária para continuar." : "Não foi possível confirmar a verificação em teste."}{" "}
+        <button type="button" className="underline" onClick={() => provider() ? reset() : window.location.reload()}>Tentar novamente</button>
       </p>}
-      {!ready && !failed && <p role="status" className="text-xs text-dark-muted">A carregar verificação de segurança…</p>}
+      {!ready && !failed && <p role="status" className="text-xs text-dark-muted">A carregar verificação de segurança.</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { MobileNav } from "./MobileNav";
+import { PwaUpdateNotice } from "@/components/pwa/PwaUpdateNotice";
 import { OfflineSalesSync } from "./OfflineSalesSync";
 import { RoutePrefetcher } from "./RoutePrefetcher";
 import { SubscriptionBanner } from "./SubscriptionBanner";
@@ -61,6 +62,7 @@ export function AppShell({
           <TopBar businessName={businessName} noticeIds={noticeIds}>{actions}</TopBar>
           <SubscriptionBanner state={subscription} />
           <OfflineSalesSync businessId={businessId} />
+          <PwaUpdateNotice />
           <RoutePrefetcher />
           <main className="px-4 pb-6 pt-5 sm:px-6">{children}</main>
         </div>

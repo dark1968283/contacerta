@@ -29,6 +29,23 @@ export type QueuedSale = {
 const KEY = "contacerta-offline-sales-v1";
 export const OFFLINE_SALES_EVENT = "contacerta-offline-sales-changed";
 
+/**
+ * Inspecção estrita para a orientação de actualização, sem ler dados de vendas
+ * para a interface. Um erro de armazenamento/JSON NÃO significa fila vazia.
+ * Inclui vendas pendentes e com erro de todos os negócios deste dispositivo.
+ */
+export function offlineQueueUpdateState(storage?: Pick<Storage, "getItem">): "empty" | "pending" | "unknown" {
+  try {
+    const raw = (storage ?? localStorage).getItem(KEY);
+    if (raw === null) return "empty";
+    const data: unknown = JSON.parse(raw);
+    if (!Array.isArray(data)) return "unknown";
+    return data.length === 0 ? "empty" : "pending";
+  } catch {
+    return "unknown";
+  }
+}
+
 function readAll(): QueuedSale[] {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? "[]");

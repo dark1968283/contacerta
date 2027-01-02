@@ -18,7 +18,6 @@ const VERSION = "v3";
 const STATIC_CACHE = `contacerta-static-${VERSION}`;
 const PAGES_CACHE = `contacerta-pages-${VERSION}`;
 const ASSETS_CACHE = `contacerta-assets-${VERSION}`;
-const KEEP = [STATIC_CACHE, PAGES_CACHE, ASSETS_CACHE];
 
 const STATIC_WHITELIST = [
   "/icons/icon-192.png",
@@ -57,16 +56,14 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_WHITELIST)).catch(() => {})
   );
-  self.skipWaiting();
+  // Não forçar a activação: aguarda o fecho natural de todas as páginas
+  // controladas. Uma venda/carrinho ou edição noutra aba pode estar em curso.
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  // Preserva as caches offline e a fila durante a troca de versão.
+  // A limpeza de páginas na saída da conta continua exactamente como antes.
+  event.waitUntil(self.clients.claim());
 });
 
 // ── Ajudas ────────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CaptchaChallenge } from "@/components/auth/CaptchaChallenge";
-import { CAPTCHA_SITE_KEY, CAPTCHA_ERROR, isCaptchaError } from "@/lib/auth-security";
+import { CAPTCHA_REQUIRED, CAPTCHA_ERROR, captchaValue, isCaptchaError } from "@/lib/auth-security";
 
 const COOLDOWN_SECONDS = 60;
 
@@ -30,13 +30,14 @@ export function ResendConfirmationButton({
 
   async function handleResend() {
     if (cooldown > 0 || status === "sending") return;
-    if (CAPTCHA_SITE_KEY && !captchaToken) { setErrorMessage(CAPTCHA_ERROR); setStatus("error"); return; }
+    const captcha = captchaValue(captchaToken);
+    if (!captcha.ok) { setErrorMessage(captcha.error); setStatus("error"); return; }
 
     setStatus("sending");
     setErrorMessage(null);
 
     const supabase = createClient();
-    const { error } = await supabase.auth.resend({ type: "signup", email, options: { captchaToken: captchaToken || undefined } }).catch(() => ({ error: { message: "network" } }));
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { captchaToken: captcha.token } }).catch(() => ({ error: { message: "network" } }));
     setAttempt(n => n + 1);
     setCaptchaToken("");
 
@@ -50,7 +51,7 @@ export function ResendConfirmationButton({
     setCooldown(COOLDOWN_SECONDS);
   }
 
-  const disabled = status === "sending" || cooldown > 0 || (!!CAPTCHA_SITE_KEY && !captchaToken);
+  const disabled = status === "sending" || cooldown > 0 || (CAPTCHA_REQUIRED && !captchaToken);
   const className =
     variant === "primary"
       ? "btn-primary"
