@@ -32,6 +32,7 @@ module.exports = withSentryConfig(nextConfig, {
   sourcemaps: { disable: true },
   release: { create: false, finalize: false, inject: false },
   telemetry: false,
+  tunnelRoute: false, // Never create a public managed browser-ingestion route on Vercel.
   autoInstrument: { serverFunctions: true, middleware: false, appDirectory: true },
   bundleSizeOptimizations: { excludeTracing: true, excludeDebugStatements: true },
 });

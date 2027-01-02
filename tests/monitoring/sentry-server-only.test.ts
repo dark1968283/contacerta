@@ -28,6 +28,8 @@ test("no browser or Edge initialization, no public Sentry configuration or error
   assert.ok(server.includes("process.env.SENTRY_DSN"));
   assert.ok(![init,server,dashboard].join("\n").includes("NEXT_PUBLIC_SENTRY"));
   assert.ok(!dashboard.includes("captureBrowserException"));
+  assert.match(readFileSync("next.config.js","utf8"), /tunnelRoute:\s*false/);
+  assert.equal(existsSync("src/app/sentry-tunnel"), false);
 });
 
 test("actual Node instrumentation only sends sanitized error via private, mocked transport", async () => {
