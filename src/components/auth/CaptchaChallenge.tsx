@@ -120,6 +120,7 @@ export function CaptchaChallenge({ resetSignal, onToken }: { resetSignal: unknow
         strategy="afterInteractive" onReady={() => { setFailed(false); setReady(true); }} onError={fail} />
       <div ref={root} className="w-full min-w-0" />
       <input type="hidden" name="captchaToken" value={token} />
+      <p className="text-xs text-dark-muted">Verificação de segurança Cloudflare Turnstile. <a href="/politica-de-privacidade" target="_blank" rel="noreferrer" className="underline">Política de privacidade</a>.</p>
       {CAPTCHA_MODE === "observe" && <p role="status" className="text-xs text-dark-muted">Verificação de segurança em teste. Nesta fase pode tentar continuar mesmo que não carregue.</p>}
       {failed && <p role="alert" className="text-sm text-dark-muted">
         {CAPTCHA_REQUIRED ? "Não foi possível confirmar a verificação. É necessária para continuar." : "Não foi possível confirmar a verificação em teste."}{" "}

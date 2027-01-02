@@ -161,6 +161,16 @@ const sections = [
     ),
   },
   {
+    title: "5E. Verificação de segurança contra bots",
+    body: (
+      <>
+        <p>Quando a verificação está disponível, utilizamos o Cloudflare Turnstile nas páginas de início de sessão, registo e recuperação de conta para distinguir pessoas de tráfego automatizado e proteger o acesso ao ContaCerta.</p>
+        <p>O componente estabelece uma ligação directa entre o navegador e a Cloudflare, que pode tratar sinais técnicos necessários à verificação, incluindo endereço IP, características da ligação TLS, informações do navegador e a origem do pedido. Não enviamos ao Turnstile as palavras-passe, os códigos de confirmação, os dados do teu negócio ou o conteúdo dos formulários.</p>
+        <p>Esta verificação serve exclusivamente à segurança do serviço, não à publicidade ou à análise comercial. Durante a fase de teste, a verificação é opcional; quando a protecção for obrigatória, poderás ter de concluir a verificação para aceder às funcionalidades de autenticação protegidas. Consulta o <a href="https://developers.cloudflare.com/turnstile/reference/turnstile-privacy-addendum/" target="_blank" rel="noreferrer">aditamento de privacidade do Cloudflare Turnstile</a>.</p>
+      </>
+    ),
+  },
+  {
     title: "6. Dados dos clientes do teu negócio",
     body: (
       <>
