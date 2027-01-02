@@ -428,6 +428,16 @@ html [data-liquid-glass="frost"] > .lg-lens {
   }
 }
 
+/* Desktop sticky TopBar and fixed Sidebar: preserve translucent glass without
+   expensive SVG refraction during scroll. Touch/mobile keeps existing rules. */
+@media (pointer: fine) and (min-width: 768px) {
+  html .cc-chrome-glass[data-liquid-glass] > .lg-lens,
+  html .cc-sidebar[data-liquid-glass] > .lg-lens {
+    -webkit-backdrop-filter: blur(8px) saturate(1.2) !important;
+    backdrop-filter: blur(8px) saturate(1.2) !important;
+  }
+}
+
 /* Brilho de borda: luz a entrar pelo canto superior esquerdo. */
 html .cc-glass,
 html .cc-nav-item {
