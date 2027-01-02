@@ -25,4 +25,13 @@ const nextConfig = {
   // adicional é necessária aqui.
 };
 
-module.exports = nextConfig;
+// Explicit opt-in; no upload of source maps or release metadata in the initial patch.
+const { withSentryConfig } = require('@sentry/nextjs/config');
+module.exports = withSentryConfig(nextConfig, {
+  silent: true,
+  sourcemaps: { disable: true },
+  release: { create: false, finalize: false, inject: false },
+  telemetry: false,
+  autoInstrument: { serverFunctions: true, middleware: false, appDirectory: true },
+  bundleSizeOptimizations: { excludeTracing: true, excludeDebugStatements: true },
+});

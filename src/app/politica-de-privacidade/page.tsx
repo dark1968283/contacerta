@@ -151,6 +151,16 @@ const sections = [
     ),
   },
   {
+    title: "5D. Diagnóstico técnico de erros",
+    body: (
+      <>
+        <p>Quando o diagnóstico técnico está activado, utilizamos o Sentry na região europeia exclusivamente para detectar erros do servidor do ContaCerta. Não instalamos monitorização no navegador nem recolhemos o comportamento de utilização pelo Sentry.</p>
+        <p>Os relatórios são limitados ao tipo de erro, hora, versão da aplicação e localização técnica do código. Não enviamos nomes, emails, dados de clientes ou de vendas, palavras-passe, formulários, cookies, conteúdo de páginas, pedidos HTTP ou endereço IP do dispositivo do utilizador. O fornecedor recebe a ligação do servidor e pode inferir a região aproximada desse servidor; não utilizamos essa informação para localizar clientes.</p>
+        <p>O diagnóstico técnico não é utilizado para publicidade nem para acompanhar o comportamento comercial. Consulta a <a href="https://sentry.io/privacy/" target="_blank" rel="noreferrer">política de privacidade do Sentry</a>.</p>
+      </>
+    ),
+  },
+  {
     title: "6. Dados dos clientes do teu negócio",
     body: (
       <>
@@ -246,7 +256,7 @@ export default function PrivacyPolicyPage() {
           Política de Privacidade
         </h1>
         <p className="mt-4 text-sm text-muted">
-          Última actualização: 31 de Dezembro de 2026
+          Última actualização: 2 de Janeiro de 2027
         </p>
         <p className="mt-6 text-base leading-7 text-muted">
           Esta política explica como o ContaCerta trata informações pessoais e
