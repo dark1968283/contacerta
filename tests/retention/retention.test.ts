@@ -26,7 +26,7 @@ test("quota reserve fails closed unknown/paid/busy",()=>{
 test("suppressed or quota uncertain prevent claim; rechecked stale candidate never sends; unknown attempt is not retried",async()=>{
  let claims=0,sends=0,finishes=0;let alreadyClaimed=false;
  const db:RetentionDb={due:async()=>[candidate],claim:async()=>{claims++;if(alreadyClaimed)return null;alreadyClaimed=true;return {id:claimId,email:candidate.email}},finish:async(_,res)=>{assert.equal(res.status,"unknown");finishes++}};
- const provider:RetentionProvider={hasQuota:async()=>true,isSuppressed:async()=>true,send:async()=>{sends++;throw Error("timeout")}};
+ const provider:RetentionProvider={hasVerifiedSendingDomain:async()=>true,hasQuota:async()=>true,isSuppressed:async()=>true,send:async()=>{sends++;throw Error("timeout")}};
  const s=await runRetention("live",db,provider);assert.equal(s.skipped,1);assert.equal(claims,0);
  provider.isSuppressed=async()=>null;assert.ok((await runRetention("live",db,provider)).blocked);assert.equal(claims,0);
  provider.isSuppressed=async()=>false;const r=await runRetention("live",db,provider);assert.equal(r.unresolved,1);assert.equal(sends,1);assert.equal(finishes,1);

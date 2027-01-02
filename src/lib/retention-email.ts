@@ -60,6 +60,8 @@ export interface RetentionDb {
   finish(id: string, result: SendResult): Promise<void>;
 }
 export interface RetentionProvider {
+  /** Required for reactivation claims; welcome never uses this extra check. */
+  hasVerifiedSendingDomain?(deadline: number): Promise<boolean>;
   hasQuota(): Promise<boolean>;
   isSuppressed(email: string): Promise<boolean | null>;
   send(claim: Claim, kind: RetentionKind, token: string): Promise<SendResult>;
@@ -78,9 +80,17 @@ export async function runRetention(mode: RetentionMode, db: RetentionDb, provide
   if (mode === "dry-run") return summary;
   if (!provider) { summary.blocked=true; return summary; }
   let claimed = 0;
+  let domainVerified = false;
   for (const candidate of candidates.slice(0,10)) {
     if (Date.now()>=deadline) { summary.blocked=true; break; }
     if (claimed >= 5) break;
+    // A verified, sending-enabled domain is necessary before any reactivation
+    // claim. One GET per live eligible run; no recipient data, no welcome change.
+    if (candidate.kind !== "welcome" && !domainVerified) {
+      try { domainVerified = await provider.hasVerifiedSendingDomain?.(deadline) === true; }
+      catch { domainVerified = false; }
+      if (!domainVerified || Date.now()>=deadline) { summary.blocked=true; break; }
+    }
     if (!await provider.hasQuota()) { summary.blocked=true; break; }
     const suppressed = await provider.isSuppressed(candidate.email);
     if (suppressed === null) { summary.blocked=true; break; }
@@ -116,12 +126,27 @@ export function quotaHasRoom(usage: unknown): boolean {
 
 export function resendRetentionProvider(key: string, from: string, fetcher: typeof fetch = fetch): RetentionProvider {
   if (!key || !/^ContaCerta <[^@\s<>]+@(?:auth\.)?contacertamz\.site>$/.test(from)) throw new Error("retention not configured");
-  const request = (path: string, init?: RequestInit) => fetcher("https://api.resend.com"+path, {
+  const request = (path: string, init?: RequestInit, timeoutMs = 4000) => fetcher("https://api.resend.com"+path, {
     ...init, redirect:"error", cache:"no-store",
     headers:{Authorization:"Bearer "+key,...init?.headers},
-    signal:AbortSignal.timeout(4000),
+    signal:AbortSignal.timeout(timeoutMs),
   });
   return {
+    async hasVerifiedSendingDomain(deadline) {
+      // Reactivation uses the same confirmed auth sending subdomain. Do not
+      // guess that verification of the apex or a receiving-only domain suffices.
+      const domain = /@([^>]+)>$/.exec(from)?.[1];
+      const budget = Math.floor(Math.min(4000,deadline-Date.now()));
+      if (domain !== "auth.contacertamz.site" || !Number.isFinite(budget) || budget<=0) return false;
+      try {
+        const r=await request("/domains",{method:"GET"},budget);
+        if (!r.ok) return false;
+        const body=await r.json();
+        if (!Array.isArray(body?.data)) return false;
+        const matches=body.data.filter((d: {name?:string} | null)=>d?.name === domain);
+        return matches.length===1 && matches[0]?.status==="verified" && matches[0]?.capabilities?.sending==="enabled";
+      } catch { return false; }
+    },
     async hasQuota() {
       try { const r=await request("/usage"); return r.ok && quotaHasRoom(await r.json()); }
       catch { return false; }
