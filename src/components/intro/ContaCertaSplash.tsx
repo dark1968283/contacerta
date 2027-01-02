@@ -1,11 +1,26 @@
 import styles from './ContaCertaSplash.module.css';
 
-// The page renders underneath immediately. The decorative animation needs no hydration.
+// Decorative installed-app intro. No visible controls; interaction can interrupt for safety.
 export default function ContaCertaSplash() {
   return (
-    <div className={styles.root} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.logo} src="/images/intro-logo.webp" alt="" width={500} height={500} decoding="async" fetchPriority="high" />
+    <div data-ca-intro-overlay="" className={styles.root} aria-hidden="true">
+      <span className={styles.composition} aria-hidden="true">
+        <span className={styles['mark-space']}>
+          <span className={styles.ripple} />
+          <span className={styles['logo-main']} />
+          <span className={styles.glass}>
+            <span className={styles['glass-logo']} />
+            <span className={`${styles['rim-ghost']} ${styles['edge-left']}`} />
+            <span className={`${styles['rim-ghost']} ${styles['edge-right']}`} />
+            <span className={styles['inner-rim']} />
+            <span className={styles.sweep} />
+          </span>
+        </span>
+        <span className={styles.lockup}>
+          <span className={styles.wordmark}>Conta<span>Certa</span></span>
+          <span className={styles.tagline}>O seu negócio. Sob controlo.</span>
+        </span>
+      </span>
     </div>
   );
 }
