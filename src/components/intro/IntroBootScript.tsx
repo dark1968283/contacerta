@@ -1,12 +1,12 @@
 import { INTRO_SKIP_ATTR } from './introConfig';
 
 // Once per full document load, including reloads, on both site and installed app.
-// Do not restart on client navigation, restored history, deep links or slow/offline starts.
+// Do not restart on client navigation, restored history, deep links, offline starts or reduced motion.
 const BOOT = `(function(){try{var d=document.documentElement;
 if(window.__caIntroBooted)return;window.__caIntroBooted=true;
 var path=location.pathname.replace(/\\/$/,'')||'/';
 var nav=performance.getEntriesByType('navigation')[0];
-if(navigator.onLine===false||!['/','/dashboard'].includes(path)||document.visibilityState==='hidden'||matchMedia('(prefers-reduced-motion: reduce)').matches||(nav&&nav.type==='back_forward')||performance.now()>1200)return;
+if(navigator.onLine===false||!['/','/dashboard'].includes(path)||document.visibilityState==='hidden'||matchMedia('(prefers-reduced-motion: reduce)').matches||(nav&&nav.type==='back_forward'))return;
 var timer=0;function stop(){clearTimeout(timer);d.removeAttribute('${INTRO_SKIP_ATTR}');document.removeEventListener('click',click,true);document.removeEventListener('keydown',keys,true);window.removeEventListener('pagehide',stop);}
 function click(e){if(e.target instanceof Element&&e.target.closest('[data-ca-intro-overlay]')){e.preventDefault();stop();}}
 function keys(e){if(e.key==='Escape'||e.key==='Tab'){stop();}}
