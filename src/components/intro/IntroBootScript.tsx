@@ -1,11 +1,10 @@
 import { INTRO_SEEN_KEY, INTRO_SKIP_ATTR } from './introConfig';
 
-// Fail closed: no animation on ordinary browsers, deep links, reduced motion or storage failure.
+// Once per session on both the website and installed app; skip deep links, reduced motion and storage failure.
 // The app is already rendering under the decorative layer; no auth or network awaits the intro.
 const BOOT = `(function(){try{var d=document.documentElement;
-var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 var path=location.pathname.replace(/\\/$/,'')||'/';
-if(!standalone||navigator.onLine===false||!['/','/dashboard'].includes(path)||document.visibilityState==='hidden'||matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('${INTRO_SEEN_KEY}')==='1')return;
+if(navigator.onLine===false||!['/','/dashboard'].includes(path)||document.visibilityState==='hidden'||matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('${INTRO_SEEN_KEY}')==='1')return;
 // Do not add a brand animation after a slow initial document response.
 if(performance.now()>1200){sessionStorage.setItem('${INTRO_SEEN_KEY}','1');return;}
 var timer=0;function stop(){clearTimeout(timer);d.removeAttribute('${INTRO_SKIP_ATTR}');document.removeEventListener('click',click,true);document.removeEventListener('keydown',keys,true);window.removeEventListener('pagehide',stop);}
